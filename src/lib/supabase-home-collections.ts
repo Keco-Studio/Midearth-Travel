@@ -70,16 +70,13 @@ export async function saveHomepageServices(input: Service[]): Promise<Service[]>
     }
     if (
       (page.titleZh?.length ?? 0) > 120 ||
-      (page.signOffZh?.length ?? 0) > 80 ||
       (page.disclaimerZh?.length ?? 0) > 500 ||
-      (page.quoteLabelZh?.length ?? 0) > 120 ||
-      (page.metaTitleZh?.length ?? 0) > 160 ||
-      (page.metaDescriptionZh?.length ?? 0) > 400
+      (page.quoteLabelZh?.length ?? 0) > 120
     ) {
       throw new Error("Chinese service page content is too long");
     }
-    if (page.disclaimer.length > 500 || page.signOff.length > 80) {
-      throw new Error("Service page disclaimer or sign-off is too long");
+    if (page.disclaimer.length > 500) {
+      throw new Error("Service page disclaimer is too long");
     }
     if (page.deals.length > 20) {
       throw new Error("A service page can have at most 20 fare rows");
@@ -99,16 +96,10 @@ export async function saveHomepageServices(input: Service[]): Promise<Service[]>
         titleZh: page.titleZh?.trim() ?? "",
         intro: page.intro.trim(),
         introZh: page.introZh?.trim() ?? "",
-        signOff: page.signOff.trim() || "Thanks",
-        signOffZh: page.signOffZh?.trim() ?? "",
         disclaimer: page.disclaimer.trim(),
         disclaimerZh: page.disclaimerZh?.trim() ?? "",
         quoteLabel: page.quoteLabel.trim() || title,
         quoteLabelZh: page.quoteLabelZh?.trim() ?? "",
-        metaTitle: page.metaTitle.trim() || `${title} | Midearth Travel`,
-        metaTitleZh: page.metaTitleZh?.trim() ?? "",
-        metaDescription: page.metaDescription.trim(),
-        metaDescriptionZh: page.metaDescriptionZh?.trim() ?? "",
         deals: page.deals
           .map((deal, dealIndex) => ({
             id: deal.id.trim() || `deal-${dealIndex + 1}`,

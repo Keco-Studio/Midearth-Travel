@@ -15,22 +15,6 @@ import { loadPublishedHomeModules } from "@/lib/supabase-home-content";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const services = await loadHomepageServices();
-  const service = services.find((item) => item.slug === getCanonicalServiceSlug(slug));
-  if (!service) return {};
-
-  return {
-    title: service.page.metaTitle,
-    description: service.page.metaDescription,
-  };
-}
-
 export default async function ServicePage({
   params,
 }: {
