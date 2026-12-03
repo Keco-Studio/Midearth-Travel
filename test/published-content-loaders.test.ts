@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   loadPublishedHomeModulesStrictWithRequest,
+  loadPublishedPublicToursWithRequest,
   loadPublishedToursStrictWithRequest,
   type PublishedContentRequest,
 } from "../src/lib/published-content-loaders.ts";
@@ -10,7 +11,7 @@ import { toHomeModuleRow } from "../src/lib/home-content.ts";
 import { toTourRow } from "../src/lib/tour-content.ts";
 
 function returning<TValue>(value: TValue): PublishedContentRequest {
-  return async <T>() => value as T;
+  return async <T>() => value as unknown as T;
 }
 
 test("strict published home content loading propagates failures without logging", async () => {
@@ -256,4 +257,74 @@ test("strict published tour loading requests only the selected tour", async () =
 
   assert.match(requestedPath, new RegExp(`slug=eq\\.${encodeURIComponent(seed.slug)}`));
   assert.equal(tours[0]?.slug, seed.slug);
+});
+
+test("public tour loading retries one transient request failure", async () => {
+  const seed = tourSeeds[0];
+  assert.ok(seed);
+  let attempts = 0;
+
+  const tours = await loadPublishedPublicToursWithRequest(async <T>() => {
+    attempts += 1;
+    if (attempts === 1) throw new Error("temporary Supabase failure");
+    return [toTourRow({ ...seed, title: "Stored title after retry" })] as T;
+  });
+
+  assert.equal(attempts, 2);
+  assert.equal(tours.length, 1);
+  assert.equal(
+    tours.find((tour) => tour.slug === seed.slug)?.title,
+    "Stored title after retry",
+  );
+});
+
+test("public tour loading propagates repeated failures instead of returning seed data", async () => {
+  const firstFailure = new Error("first Supabase failure");
+  const finalFailure = new Error("second Supabase failure");
+  let attempts = 0;
+
+  await assert.rejects(
+    () => loadPublishedPublicToursWithRequest(async () => {
+      attempts += 1;
+      throw attempts === 1 ? firstFailure : finalFailure;
+    }),
+    (error: Error) => {
+      assert.equal(error.message, "Unable to load published tours");
+      assert.equal(error.cause, finalFailure);
+      return true;
+    },
+  );
+  assert.equal(attempts, 2);
+});
+
+test("public tour loading rejects malformed stored data instead of replacing it with a seed", async () => {
+  const seed = tourSeeds[0];
+  assert.ok(seed);
+  const row = toTourRow(seed);
+  const partialData = { ...row.data } as Partial<typeof row.data>;
+  delete partialData.title;
+
+  await assert.rejects(
+    () => loadPublishedPublicToursWithRequest(returning([
+      { ...row, data: partialData },
+    ])),
+    { message: "Unable to load published tours" },
+  );
+});
+
+test("public tour loading normalizes legacy rows without adding seed tours", async () => {
+  const seed = tourSeeds[0];
+  assert.ok(seed);
+  const row = toTourRow(seed);
+  const legacyData = { ...row.data } as Partial<typeof row.data>;
+  delete legacyData.departureCity;
+  delete legacyData.essentials;
+
+  const tours = await loadPublishedPublicToursWithRequest(returning([
+    { ...row, data: legacyData },
+  ]));
+
+  assert.equal(tours.length, 1);
+  assert.equal(tours[0]?.slug, seed.slug);
+  assert.equal(tours[0]?.departureCity, undefined);
 });

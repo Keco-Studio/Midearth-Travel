@@ -1,5 +1,12 @@
 import { parseTourEditorRecord } from "./tour-editor-state.ts";
 import type { BookingConfirmationTour } from "./booking-confirmation-delivery.ts";
+import {
+  mapTourRecordToPublicTour,
+  normalizeStoredTour,
+  type TourRow,
+} from "./tour-content.ts";
+import { orderTourRecords } from "./tour-order.ts";
+import type { Tour } from "../data/tours.ts";
 import type { HomeModuleRecord } from "../types/cms.ts";
 
 export type PublishedContentRequest = <T>(
@@ -20,6 +27,7 @@ const confirmationEmailKeys = [
 
 const HOME_CONTENT_ERROR = "Unable to load published homepage content";
 const TOURS_ERROR = "Unable to load published tours";
+const PUBLIC_TOURS_PATH = "/rest/v1/tours?select=*";
 
 export async function loadPublishedHomeModulesStrictWithRequest(
   request: PublishedContentRequest,
@@ -120,6 +128,60 @@ export async function loadPublishedToursStrictWithRequest(
       localizedMeetingPlace: record.essentials.localizedMeetingPlace,
     },
   }));
+}
+
+export async function loadPublishedPublicToursWithRequest(
+  request: PublishedContentRequest,
+): Promise<Tour[]> {
+  let value: unknown;
+  let finalError: unknown;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      value = await request<unknown>(PUBLIC_TOURS_PATH);
+      finalError = undefined;
+      break;
+    } catch (error) {
+      finalError = error;
+    }
+  }
+
+  if (finalError !== undefined) {
+    throw new Error(TOURS_ERROR, { cause: finalError });
+  }
+  if (!Array.isArray(value)) {
+    throw new Error(TOURS_ERROR);
+  }
+
+  try {
+    const records = value
+      .filter(
+        (row): row is Record<string, unknown> =>
+          isRecord(row) && row.status === "published",
+      )
+      .map((row) => {
+        if (
+          typeof row.slug !== "string" ||
+          typeof row.updated_at !== "string" ||
+          !isRecord(row.data)
+        ) {
+          throw new Error(TOURS_ERROR);
+        }
+        const record = normalizeStoredTour({
+          slug: row.slug,
+          status: "published",
+          data: row.data as TourRow["data"],
+          updated_at: row.updated_at,
+        });
+        if (!record) throw new Error(TOURS_ERROR);
+        return record;
+      });
+
+    return orderTourRecords(records)
+      .map(mapTourRecordToPublicTour);
+  } catch (error) {
+    throw new Error(TOURS_ERROR, { cause: error });
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
