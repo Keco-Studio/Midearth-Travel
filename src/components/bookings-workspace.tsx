@@ -4,6 +4,7 @@ import { ProTable } from "@ant-design/pro-components";
 import type { ProColumns } from "@ant-design/pro-components";
 import { App, Button, Card, Col, Descriptions, Divider, Empty, Row, Space, Statistic, Tag, Tooltip, Typography } from "antd";
 import { useCallback, useMemo, useState } from "react";
+import { formatAdminDateTime } from "@/lib/admin-date-time";
 import { getBookingStatusCounts, getPaymentsForBooking } from "@/lib/workspace-view-models";
 import { formatCurrencyAmount } from "@/lib/cad-price";
 import type { BookingRecord, BookingSource, BookingStatus, PaymentRecord } from "@/types/cms";
@@ -170,7 +171,7 @@ export function BookingsWorkspace({
       {
         title: "Created",
         dataIndex: "createdAt",
-        render: (_, record) => formatDate(record.createdAt),
+        render: (_, record) => formatAdminDateTime(record.createdAt),
       },
     ],
     [isInquiryInbox],
@@ -310,8 +311,8 @@ function BookingDetailsPanel({
         {variant === "bookings" ? <Descriptions.Item label="Party size">{booking.partySize ?? "—"}</Descriptions.Item> : null}
         {variant === "bookings" && booking.rooms !== undefined ? <Descriptions.Item label="Rooms">{booking.rooms}</Descriptions.Item> : null}
         <Descriptions.Item label={variant === "inquiries" ? "Message" : "Notes"}>{booking.notes ?? "—"}</Descriptions.Item>
-        <Descriptions.Item label="Created">{formatDate(booking.createdAt)}</Descriptions.Item>
-        <Descriptions.Item label="Updated">{formatDate(booking.updatedAt)}</Descriptions.Item>
+        <Descriptions.Item label="Created">{formatAdminDateTime(booking.createdAt)}</Descriptions.Item>
+        <Descriptions.Item label="Updated">{formatAdminDateTime(booking.updatedAt)}</Descriptions.Item>
       </Descriptions>
 
       {variant === "bookings" ? <PaymentRecords relatedPayments={relatedPayments} onViewPayment={onViewPayment} /> : null}
@@ -334,7 +335,7 @@ function PaymentRecords({ relatedPayments, onViewPayment }: { relatedPayments: P
                   <Typography.Text strong>{formatPaymentAmount(payment.amount, payment.currency, payment.type === "refund")}</Typography.Text>
                 </Space>
                 <Typography.Text type="secondary">{payment.description}</Typography.Text>
-                <Typography.Text type="secondary">{payment.paidAt ? formatDate(payment.paidAt) : "Not paid yet"} · {payment.status}</Typography.Text>
+                <Typography.Text type="secondary">{payment.paidAt ? formatAdminDateTime(payment.paidAt) : "Not paid yet"} · {payment.status}</Typography.Text>
               </Space>
             </Card>
           ))}
@@ -354,13 +355,6 @@ function getMarkContactedDisabledReason(booking: BookingRecord | null): string |
   }
 
   return null;
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 function formatDateOnly(value: string): string {

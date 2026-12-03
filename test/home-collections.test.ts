@@ -21,11 +21,8 @@ test("uses stored service rows including custom cards and page content", () => {
       page_content: {
         title: "AIR FARES",
         intro: "Updated intro",
-        signOff: "Cheers",
         disclaimer: "Tax not included",
         quoteLabel: "Air Fares",
-        metaTitle: "Air Fares | MidEarth",
-        metaDescription: "Desc",
         deals: [
           {
             id: "d1",
@@ -58,7 +55,7 @@ test("uses stored service rows including custom cards and page content", () => {
   assert.equal(result[0].page.intro, "Updated intro");
   assert.equal(result[0].page.deals[0]?.route, "Ottawa - Tokyo");
   assert.equal(result[1].title, "Cruises");
-  assert.equal(result[1].page.signOff, "Thanks");
+  assert.equal(result[1].page.quoteLabel, "Cruises");
 });
 
 test("falls back to seeded services when no rows exist", () => {

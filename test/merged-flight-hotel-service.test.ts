@@ -63,11 +63,8 @@ test("collapses legacy stored flight and hotel rows into one backend record", ()
       page_content: {
         title: "FLIGHTS",
         intro: "Custom flight content.",
-        signOff: "Thanks",
         disclaimer: "Flight disclaimer",
         quoteLabel: "Flights",
-        metaTitle: "Flights",
-        metaDescription: "Flights",
         deals: [{ id: "deal-1", route: "Ottawa - Tokyo", priceLabel: "from $999" }],
       },
       sort_order: 1,
@@ -82,11 +79,8 @@ test("collapses legacy stored flight and hotel rows into one backend record", ()
       page_content: {
         title: "HOTELS",
         intro: "Custom hotel content.",
-        signOff: "Thanks",
         disclaimer: "",
         quoteLabel: "Hotels",
-        metaTitle: "Hotels",
-        metaDescription: "Hotels",
         deals: [{ id: "deal-1", route: "Ottawa hotel", priceLabel: "from $199" }],
       },
       sort_order: 2,

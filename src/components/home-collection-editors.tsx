@@ -36,6 +36,8 @@ type ServiceCardsEditorProps = {
   onDirtyChange: (dirty: boolean) => void;
 };
 
+type ServiceDealLanguage = "en" | "zh";
+
 export function ServiceCardsEditor({
   records,
   onChange,
@@ -69,6 +71,7 @@ export function ServiceCardsEditor({
 
   function updateDeal(
     serviceId: string,
+    language: ServiceDealLanguage,
     dealId: string,
     key: keyof ServiceDeal,
     value: string,
@@ -76,11 +79,13 @@ export function ServiceCardsEditor({
     markDirty(
       records.map((record) => {
         if (record.id !== serviceId) return record;
+        const dealsKey = language === "zh" ? "dealsZh" : "deals";
+        const deals = record.page[dealsKey] ?? [];
         return {
           ...record,
           page: {
             ...record.page,
-            deals: record.page.deals.map((deal) =>
+            [dealsKey]: deals.map((deal) =>
               deal.id === dealId ? { ...deal, [key]: value } : deal,
             ),
           },
@@ -89,18 +94,19 @@ export function ServiceCardsEditor({
     );
   }
 
-  function addDeal(serviceId: string) {
+  function addDeal(serviceId: string, language: ServiceDealLanguage) {
     markDirty(
       records.map((record) => {
         if (record.id !== serviceId) return record;
+        const dealsKey = language === "zh" ? "dealsZh" : "deals";
         return {
           ...record,
           page: {
             ...record.page,
-            deals: [
-              ...record.page.deals,
+            [dealsKey]: [
+              ...(record.page[dealsKey] ?? []),
               {
-                id: `deal-${Date.now()}`,
+                id: `deal-${language}-${Date.now()}`,
                 route: "",
                 priceLabel: "",
               },
@@ -111,15 +117,22 @@ export function ServiceCardsEditor({
     );
   }
 
-  function removeDeal(serviceId: string, dealId: string) {
+  function removeDeal(
+    serviceId: string,
+    language: ServiceDealLanguage,
+    dealId: string,
+  ) {
     markDirty(
       records.map((record) => {
         if (record.id !== serviceId) return record;
+        const dealsKey = language === "zh" ? "dealsZh" : "deals";
         return {
           ...record,
           page: {
             ...record.page,
-            deals: record.page.deals.filter((deal) => deal.id !== dealId),
+            [dealsKey]: (record.page[dealsKey] ?? []).filter(
+              (deal) => deal.id !== dealId,
+            ),
           },
         };
       }),
@@ -354,10 +367,12 @@ export function ServiceCardsEditor({
                 </div>
                 <ServicePageEditor
                   record={record}
-                  onAddDeal={() => addDeal(record.id)}
-                  onRemoveDeal={(dealId) => removeDeal(record.id, dealId)}
-                  onUpdateDeal={(dealId, key, value) =>
-                    updateDeal(record.id, dealId, key, value)
+                  onAddDeal={(language) => addDeal(record.id, language)}
+                  onRemoveDeal={(language, dealId) =>
+                    removeDeal(record.id, language, dealId)
+                  }
+                  onUpdateDeal={(language, dealId, key, value) =>
+                    updateDeal(record.id, language, dealId, key, value)
                   }
                   onUpdatePage={(patch) => updatePage(record.id, patch)}
                 />
@@ -379,9 +394,10 @@ function ServicePageEditor({
 }: {
   record: Service;
   onUpdatePage: (patch: Partial<ServicePageFields>) => void;
-  onAddDeal: () => void;
-  onRemoveDeal: (dealId: string) => void;
+  onAddDeal: (language: ServiceDealLanguage) => void;
+  onRemoveDeal: (language: ServiceDealLanguage, dealId: string) => void;
   onUpdateDeal: (
+    language: ServiceDealLanguage,
     dealId: string,
     key: keyof ServiceDeal,
     value: string,
@@ -453,108 +469,113 @@ function ServicePageEditor({
           onChange={(event) => onUpdatePage({ disclaimerZh: event.target.value })}
         />
       </LabeledField>
-      <LabeledField label="Sign-off (Chinese)">
-        <Input
-          value={record.page.signOffZh ?? ""}
-          onChange={(event) => onUpdatePage({ signOffZh: event.target.value })}
-        />
-      </LabeledField>
-      <div
+      <ServiceDealsEditor
+        title="Details (English)"
+        deals={record.page.deals}
+        emptyText="No English details (optional)"
+        routeLabel="Item / label"
+        priceLabel="Details / price"
+        onAdd={() => onAddDeal("en")}
+        onRemove={(dealId) => onRemoveDeal("en", dealId)}
+        onUpdate={(dealId, key, value) =>
+          onUpdateDeal("en", dealId, key, value)
+        }
+      />
+      <ServiceDealsEditor
+        title="Details (Chinese)"
+        deals={record.page.dealsZh ?? []}
+        emptyText="No Chinese details (English details will be used)"
+        routeLabel="Item / label"
+        priceLabel="Details / price"
+        onAdd={() => onAddDeal("zh")}
+        onRemove={(dealId) => onRemoveDeal("zh", dealId)}
+        onUpdate={(dealId, key, value) =>
+          onUpdateDeal("zh", dealId, key, value)
+        }
+      />
+    </div>
+  );
+}
+
+function ServiceDealsEditor({
+  title,
+  deals,
+  emptyText,
+  routeLabel,
+  priceLabel,
+  onAdd,
+  onRemove,
+  onUpdate,
+}: {
+  title: string;
+  deals: ServiceDeal[];
+  emptyText: string;
+  routeLabel: string;
+  priceLabel: string;
+  onAdd: () => void;
+  onRemove: (dealId: string) => void;
+  onUpdate: (dealId: string, key: keyof ServiceDeal, value: string) => void;
+}) {
+  return (
+    <div>
+      <Space
+        align="center"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-          gap: 12,
+          display: "flex",
+          justifyContent: "space-between",
+          marginBottom: 8,
         }}
       >
-        <LabeledField label="Meta title">
-          <Input
-            value={record.page.metaTitle}
-            onChange={(event) =>
-              onUpdatePage({ metaTitle: event.target.value })
-            }
-          />
-        </LabeledField>
-        <LabeledField label="Meta description">
-          <Input
-            value={record.page.metaDescription}
-            onChange={(event) =>
-              onUpdatePage({ metaDescription: event.target.value })
-            }
-          />
-        </LabeledField>
-        <LabeledField label="Meta title (Chinese)">
-          <Input
-            value={record.page.metaTitleZh ?? ""}
-            onChange={(event) => onUpdatePage({ metaTitleZh: event.target.value })}
-          />
-        </LabeledField>
-        <LabeledField label="Meta description (Chinese)">
-          <Input
-            value={record.page.metaDescriptionZh ?? ""}
-            onChange={(event) => onUpdatePage({ metaDescriptionZh: event.target.value })}
-          />
-        </LabeledField>
-      </div>
-      <div>
-        <Space
-          align="center"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginBottom: 8,
-          }}
-        >
-          <Typography.Text strong>Fare / offer rows</Typography.Text>
-          <Button icon={<PlusOutlined />} onClick={onAddDeal} size="small">
-            Add row
-          </Button>
-        </Space>
-        <Table<ServiceDeal>
-          rowKey="id"
-          size="small"
-          pagination={false}
-          dataSource={record.page.deals}
-          locale={{ emptyText: "No fare rows (optional)" }}
-          columns={[
-            {
-              title: "Route / label",
-              dataIndex: "route",
-              render: (_, deal) => (
-                <Input
-                  value={deal.route}
-                  onChange={(event) =>
-                    onUpdateDeal(deal.id, "route", event.target.value)
-                  }
-                />
-              ),
-            },
-            {
-              title: "Price text",
-              dataIndex: "priceLabel",
-              render: (_, deal) => (
-                <Input
-                  value={deal.priceLabel}
-                  onChange={(event) =>
-                    onUpdateDeal(deal.id, "priceLabel", event.target.value)
-                  }
-                />
-              ),
-            },
-            {
-              title: "",
-              width: 56,
-              render: (_, deal) => (
-                <Button
-                  danger
-                  icon={<DeleteOutlined />}
-                  onClick={() => onRemoveDeal(deal.id)}
-                  size="small"
-                />
-              ),
-            },
-          ]}
-        />
-      </div>
+        <Typography.Text strong>{title}</Typography.Text>
+        <Button icon={<PlusOutlined />} onClick={onAdd} size="small">
+          Add row
+        </Button>
+      </Space>
+      <Table<ServiceDeal>
+        rowKey="id"
+        size="small"
+        pagination={false}
+        dataSource={deals}
+        locale={{ emptyText }}
+        columns={[
+          {
+            title: routeLabel,
+            dataIndex: "route",
+            render: (_, deal) => (
+              <Input
+                value={deal.route}
+                onChange={(event) =>
+                  onUpdate(deal.id, "route", event.target.value)
+                }
+              />
+            ),
+          },
+          {
+            title: priceLabel,
+            dataIndex: "priceLabel",
+            render: (_, deal) => (
+              <Input
+                value={deal.priceLabel}
+                onChange={(event) =>
+                  onUpdate(deal.id, "priceLabel", event.target.value)
+                }
+              />
+            ),
+          },
+          {
+            title: "",
+            width: 56,
+            render: (_, deal) => (
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => onRemove(deal.id)}
+                size="small"
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

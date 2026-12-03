@@ -9,16 +9,10 @@ export type ServicePageFields = {
   titleZh?: string;
   intro: string;
   introZh?: string;
-  signOff: string;
-  signOffZh?: string;
   disclaimer: string;
   disclaimerZh?: string;
   quoteLabel: string;
   quoteLabelZh?: string;
-  metaTitle: string;
-  metaTitleZh?: string;
-  metaDescription: string;
-  metaDescriptionZh?: string;
   deals: ServiceDeal[];
   dealsZh?: ServiceDeal[];
 };
@@ -72,16 +66,10 @@ export function createEmptyServicePage(title = "New Service"): ServicePageFields
     titleZh: "",
     intro: "",
     introZh: "",
-    signOff: "Thanks",
-    signOffZh: "",
     disclaimer: "",
     disclaimerZh: "",
     quoteLabel: trimmed,
     quoteLabelZh: "",
-    metaTitle: `${trimmed} | Midearth Travel`,
-    metaTitleZh: "",
-    metaDescription: "",
-    metaDescriptionZh: "",
     deals: [],
     dealsZh: [],
   };
@@ -97,11 +85,8 @@ export function getLocalizedServicePage(
     ...page,
     title: populated(page.titleZh, page.title),
     intro: populated(page.introZh, page.intro),
-    signOff: populated(page.signOffZh, page.signOff),
     disclaimer: populated(page.disclaimerZh, page.disclaimer),
     quoteLabel: populated(page.quoteLabelZh, page.quoteLabel),
-    metaTitle: populated(page.metaTitleZh, page.metaTitle),
-    metaDescription: populated(page.metaDescriptionZh, page.metaDescription),
     deals: page.dealsZh && page.dealsZh.length > 0 ? cloneDeals(page.dealsZh) : cloneDeals(page.deals),
   };
 }
@@ -157,13 +142,6 @@ export const services: Service[] = [
       deals: flightDealSeeds,
       disclaimer:
         "*Via the United States: requires a Canadian passport or American visa. All fares before tax.",
-      signOff: "Thanks",
-      metaTitle: "Flights & Hotels | Midearth Travel",
-      metaTitleZh: "机票与酒店 | Midearth Travel",
-      metaDescription:
-        "Competitive flight fares and hotel rates worldwide. Request a quote from MidEarth Travel.",
-      metaDescriptionZh:
-        "Midearth Travel 提供全球优惠机票和酒店价格，欢迎提交询价。",
     },
   },
   {
@@ -179,10 +157,6 @@ export const services: Service[] = [
         "Tired of constantly scavenging the internet for the best deal? MidEarth Travel offers tour bus and driver chartering services for groups and events of any size. To take advantage of our competitive rates, send us your proposed itinerary and we will promptly respond with a quote. Availability varies seasonally. Call 613.236.5226 / 613.236.2323 for more information.",
       deals: [],
       disclaimer: "",
-      signOff: "Thanks",
-      metaTitle: "Charters | Midearth Travel",
-      metaDescription:
-        "Tour bus and driver chartering for groups and events. Request a quote from MidEarth Travel.",
     },
   },
   {
@@ -198,10 +172,6 @@ export const services: Service[] = [
         "If you are interested in purchasing a travel insurance for any of your vacation or tour packages, MidEarth Travel is pleased to provide you a wide selection of insurance policies on behalf of RBC Travel Insurance and 21st-century travel insurance. As the leading providers of travel insurance in Canada, RBC and 21st Century boast a comprehensive lineup of plans and policies designed to satisfy a broad spectrum of needs. Call 613.236.5226 / 613.236.2323 or send a Request A Quote on the left side of the page to find out which policy is right for you.",
       deals: [],
       disclaimer: "",
-      signOff: "Thanks",
-      metaTitle: "Travel Insurance | Midearth Travel",
-      metaDescription:
-        "Travel insurance through RBC and 21st Century. Request a quote from MidEarth Travel.",
     },
   },
   {
@@ -217,10 +187,6 @@ export const services: Service[] = [
         "Tired of checking VISA requirements, preparing many documents and filling out various forms? Midearth Travel is happy to assist you in attaining a tourist visa for your country of destination (China, Vietnam). For a reasonable service fee, we will take care of all the required paperwork so you can sit back and relax. For more information, please call 613.236.5226 / 613.236.2323 or send a Request A Quote on the left side of the page.",
       deals: [],
       disclaimer: "",
-      signOff: "Thanks",
-      metaTitle: "VISA Application | Midearth Travel",
-      metaDescription:
-        "Tourist visa assistance for China and Vietnam. Request a quote from MidEarth Travel.",
     },
   },
 ];

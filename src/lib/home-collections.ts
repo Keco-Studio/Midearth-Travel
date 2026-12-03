@@ -152,16 +152,10 @@ export function normalizePageFields(
     titleZh: stringOr(raw.titleZh, base.titleZh ?? ""),
     intro: stringOr(raw.intro, base.intro),
     introZh: stringOr(raw.introZh, base.introZh ?? ""),
-    signOff: stringOr(raw.signOff, base.signOff),
-    signOffZh: stringOr(raw.signOffZh, base.signOffZh ?? ""),
     disclaimer: stringOr(raw.disclaimer, base.disclaimer),
     disclaimerZh: stringOr(raw.disclaimerZh, base.disclaimerZh ?? ""),
     quoteLabel: stringOr(raw.quoteLabel, base.quoteLabel),
     quoteLabelZh: stringOr(raw.quoteLabelZh, base.quoteLabelZh ?? ""),
-    metaTitle: stringOr(raw.metaTitle, base.metaTitle),
-    metaTitleZh: stringOr(raw.metaTitleZh, base.metaTitleZh ?? ""),
-    metaDescription: stringOr(raw.metaDescription, base.metaDescription),
-    metaDescriptionZh: stringOr(raw.metaDescriptionZh, base.metaDescriptionZh ?? ""),
     deals: normalizeDeals(raw.deals, base.deals),
     dealsZh: normalizeDeals(raw.dealsZh, base.dealsZh ?? []),
   };
@@ -214,9 +208,6 @@ function collapseLegacyFlightHotelServices(list: Service[]): Service[] {
       intro: joinContent(flight?.page.intro, hotel?.page.intro) || seed.page.intro,
       introZh:
         joinContent(flight?.page.introZh, hotel?.page.introZh) || seed.page.introZh,
-      signOff: flight?.page.signOff || hotel?.page.signOff || seed.page.signOff,
-      signOffZh:
-        flight?.page.signOffZh || hotel?.page.signOffZh || seed.page.signOffZh,
       disclaimer:
         flight?.page.disclaimer || hotel?.page.disclaimer || seed.page.disclaimer,
       disclaimerZh:

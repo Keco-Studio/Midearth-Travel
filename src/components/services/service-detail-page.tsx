@@ -40,7 +40,7 @@ export function ServiceDetailPage({
     servicePageContent ?? {},
     "servicePageSignOff",
     lang,
-    localizedContent.signOff,
+    "Thanks",
   );
   const resolvedBackground =
     backgroundImage?.trim() || SERVICE_BACKGROUND_IMAGE;

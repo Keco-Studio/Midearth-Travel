@@ -262,7 +262,7 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
   };
 }
 
-function normalizeStoredTour(
+export function normalizeStoredTour(
   row: TourRow,
   fallback?: TourRecord,
 ): TourRecord | null {
