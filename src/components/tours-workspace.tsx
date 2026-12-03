@@ -21,6 +21,7 @@ import { StatusTag } from "@/components/status-tag";
 import { SyncedHorizontalScroller } from "@/components/synced-horizontal-scroller";
 import { TourEditor } from "@/components/tour-editor";
 import { TourTypeAutoComplete } from "@/components/tour-type-autocomplete";
+import { formatAdminDateTime } from "@/lib/admin-date-time";
 import {
   destinationCategorySeeds,
   type DestinationCategory,
@@ -345,7 +346,7 @@ export function ToursWorkspace({
     {
       title: "Updated",
       dataIndex: "updatedAt",
-      render: (_, record) => formatDate(record.updatedAt),
+      render: (_, record) => formatAdminDateTime(record.updatedAt),
     },
     {
       title: "Order",
@@ -498,13 +499,6 @@ function TourPositionInput({
 
 function createInitialTourWorkspaceState(tours: TourRecord[]): TourWorkspaceState {
   return { records: tours, customTypes: [] };
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 async function readApiResponse<T>(response: Response): Promise<T> {

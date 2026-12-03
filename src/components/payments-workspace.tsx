@@ -4,6 +4,7 @@ import { ProTable } from "@ant-design/pro-components";
 import type { ProColumns } from "@ant-design/pro-components";
 import { App, Button, Card, Col, Descriptions, Divider, Empty, Row, Space, Statistic, Tag, Typography } from "antd";
 import { useCallback, useMemo, useState } from "react";
+import { formatAdminDateTime } from "@/lib/admin-date-time";
 import { getPaymentStatusCounts } from "@/lib/workspace-view-models";
 import { formatCurrencyAmount } from "@/lib/cad-price";
 import type {
@@ -146,7 +147,7 @@ export function PaymentsWorkspace({
       {
         title: "Paid at",
         dataIndex: "paidAt",
-        render: (_, record) => (record.paidAt ? formatDate(record.paidAt) : "—"),
+        render: (_, record) => (record.paidAt ? formatAdminDateTime(record.paidAt) : "—"),
       },
     ],
     [onViewBooking],
@@ -279,10 +280,10 @@ function PaymentDetailsPanel({
           {booking ? formatBookingStatus(booking.status) : "—"}
         </Descriptions.Item>
         <Descriptions.Item label="Paid at">
-          {payment.paidAt ? formatDate(payment.paidAt) : "—"}
+          {payment.paidAt ? formatAdminDateTime(payment.paidAt) : "—"}
         </Descriptions.Item>
-        <Descriptions.Item label="Created">{formatDate(payment.createdAt)}</Descriptions.Item>
-        <Descriptions.Item label="Updated">{formatDate(payment.updatedAt)}</Descriptions.Item>
+        <Descriptions.Item label="Created">{formatAdminDateTime(payment.createdAt)}</Descriptions.Item>
+        <Descriptions.Item label="Updated">{formatAdminDateTime(payment.updatedAt)}</Descriptions.Item>
         <Descriptions.Item label="Notes">{payment.notes ?? "—"}</Descriptions.Item>
       </Descriptions>
     </Card>
@@ -293,13 +294,6 @@ function formatAmount(amount: number, currency: string, isRefund: boolean): stri
   const formatted = formatCurrencyAmount(amount, currency);
 
   return isRefund ? `-${formatted}` : formatted;
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 }
 
 function formatBookingStatus(status: BookingRecord["status"]): string {
