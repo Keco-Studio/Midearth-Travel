@@ -7,7 +7,7 @@ import { resolveTourDestinationCategoryIds } from "./tour-destination-categories
 import { validateTourEditorRecord } from "./tour-editor-state.ts";
 import { orderTourRecords } from "./tour-order.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
-import { normalizeRoomPriceCents } from "./room-pricing.ts";
+import { normalizeRoomPriceCents, normalizeRoomPrices } from "./room-pricing.ts";
 
 export type TourRow = {
   slug: string;
@@ -246,6 +246,7 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
       localizedNotIncluded.length > 0 ? localizedNotIncluded : undefined,
     fares: fares.length > 0 ? fares : undefined,
     roomPriceCents: normalizeRoomPriceCents(record.roomPriceCents),
+    roomPrices: normalizeRoomPrices(record.roomPrices, record.roomPriceCents),
     addOns: record.addOns?.length ? record.addOns : base?.addOns,
     featured: record.specialOffer,
     hotSale: record.specialDeals,
@@ -275,6 +276,7 @@ export function normalizeStoredTour(
     status: row.status,
     updatedAt: row.updated_at,
     roomPriceCents: normalizeRoomPriceCents(storedData.roomPriceCents),
+    roomPrices: normalizeRoomPrices(storedData.roomPrices, storedData.roomPriceCents),
     fares: { ...emptyFareFields, ...fallback?.fares, ...storedData.fares },
     addOns: normalizeTourAddOns(storedData.addOns ?? fallback?.addOns ?? []),
     essentials: {
@@ -292,6 +294,7 @@ function cloneTourRecord(record: TourRecord): TourRecord {
     ...record,
     essentials: { ...record.essentials },
     fares: { ...record.fares },
+    roomPrices: { ...record.roomPrices },
     addOns: normalizeTourAddOns(record.addOns),
   };
 }

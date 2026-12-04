@@ -5,6 +5,11 @@ import {
   getTourDepartureOptions,
   requireBookableTourDeparture,
 } from "@/lib/tour-departure-availability";
+import {
+  getBookingRoomSelections,
+  normalizeRoomPrices,
+  requireAvailableRoomSelections,
+} from "@/lib/room-pricing";
 
 export async function POST(request: Request) {
   try {
@@ -19,16 +24,21 @@ export async function POST(request: Request) {
         tour.localizedDepartures ?? [],
       ),
     );
+    const roomSelections = requireAvailableRoomSelections(
+      normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents),
+      getBookingRoomSelections(input),
+    );
 
     const booking = await createTourBooking({
       ...input,
+      roomSelections,
       tourTitle: tour.title,
       tourCode: tour.code,
     });
     return Response.json({ bookingId: booking.id, reference: booking.reference });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create tour booking";
-    const status = /required|adult|children|rooms|valid|not found|available departure/i.test(message) ? 400 : 500;
+    const status = /required|adult|children|rooms|room type|valid|not found|available departure/i.test(message) ? 400 : 500;
     return Response.json({ error: message }, { status });
   }
 }

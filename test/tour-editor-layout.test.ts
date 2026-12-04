@@ -20,7 +20,7 @@ const sectionTitles = [
   "Publishing and categories",
 ];
 
-test("tour editor keeps room pricing separate and before optional sellable items", () => {
+test("tour editor offers four room types before optional sellable items", () => {
   const roomPricingIndex = editorSource.indexOf('title="Room pricing"');
   const optionalItemsIndex = editorSource.indexOf(
     'title="Optional activities, meals & service fees"',
@@ -28,10 +28,17 @@ test("tour editor keeps room pricing separate and before optional sellable items
 
   assert.ok(roomPricingIndex >= 0, "missing Room pricing section");
   assert.ok(roomPricingIndex < optionalItemsIndex, "Room pricing must precede optional items");
-  assert.match(
-    editorSource,
-    /name="roomPriceCents"[\s\S]{0,80}label="Room price \(CAD\)"/,
-  );
+  for (const [type, label] of [
+    ["single", "1-person room"],
+    ["double", "2-person room"],
+    ["triple", "3-person room"],
+    ["quad", "4-person room"],
+  ]) {
+    assert.match(editorSource, new RegExp(`<RoomPriceField type="${type}" label="${label}"`));
+  }
+  assert.match(editorSource, /name=\{\["roomPrices", type\]\}/);
+  assert.match(editorSource, /roomPriceCents:\s*tour\.roomPriceCents/);
+  assert.doesNotMatch(editorSource, /RoomPriceField[\s\S]{0,500}required:\s*true/);
 });
 
 test("tour editor preserves its section order and interaction handlers", () => {

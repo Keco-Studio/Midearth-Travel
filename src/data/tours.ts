@@ -1,5 +1,6 @@
 import type { TourAddOn } from "@/lib/tour-add-ons";
 import { formatCadCents, parseCadPriceToCents } from "../lib/cad-price.ts";
+import type { RoomPrices } from "../lib/room-pricing.ts";
 
 export type TourDay = {
   day: number;
@@ -64,6 +65,7 @@ export type Tour = {
   policies?: TourPolicy[];
   fares?: TourFare[];
   roomPriceCents?: number;
+  roomPrices?: RoomPrices;
   addOns?: TourAddOn[];
   featured?: boolean;
   hotSale?: boolean;

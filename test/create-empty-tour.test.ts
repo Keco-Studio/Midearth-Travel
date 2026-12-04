@@ -19,4 +19,10 @@ test("starts a new tour outside Explore by Month", () => {
 
 test("starts new tours with the configured CAD 66 room price", () => {
   assert.equal(createEmptyTourRecord().roomPriceCents, 6600);
+  assert.deepEqual(createEmptyTourRecord().roomPrices, {
+    single: 0,
+    double: 6600,
+    triple: 0,
+    quad: 0,
+  });
 });

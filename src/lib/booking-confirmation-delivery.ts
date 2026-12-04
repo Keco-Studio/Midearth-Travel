@@ -109,6 +109,8 @@ export async function deliverPaidBookingConfirmation(
       adults,
       children,
       rooms: booking.rooms,
+      roomType: booking.roomType,
+      roomSelections: booking.roomSelections,
       duration: getLocalizedTourValue(locale, tour.localizedDuration, tour.duration),
       departureCity: tour.departureCity
         ? getLocalizedTourValue(locale, tour.localizedDepartureCity, tour.departureCity)

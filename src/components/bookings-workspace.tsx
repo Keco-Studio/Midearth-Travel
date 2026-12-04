@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import { formatAdminDateTime } from "@/lib/admin-date-time";
 import { getBookingStatusCounts, getPaymentsForBooking } from "@/lib/workspace-view-models";
 import { formatCurrencyAmount } from "@/lib/cad-price";
+import { getBookingRoomSelections, getRoomTypeLabel } from "@/lib/room-pricing";
 import type { BookingRecord, BookingSource, BookingStatus, PaymentRecord } from "@/types/cms";
 
 type BookingsWorkspaceProps = {
@@ -155,7 +156,10 @@ export function BookingsWorkspace({
               title: "Source",
               dataIndex: "source",
               render: (_: unknown, record: BookingRecord) => (
-                <Tag className="cms-booking-source-tag">{sourceLabels[record.source]}</Tag>
+                <Space size={4} wrap>
+                  <Tag className="cms-booking-source-tag">{sourceLabels[record.source]}</Tag>
+                  {record.inquirySubmittedAt ? <Tag color="gold">Inquiry submitted</Tag> : null}
+                </Space>
               ),
             },
           ]),
@@ -291,6 +295,7 @@ function BookingDetailsPanel({
       </Card>
     );
   }
+  const roomSelections = getBookingRoomSelections(booking);
 
   return (
     <Card title={variant === "inquiries" ? "Inquiry details" : "Booking details"}>
@@ -309,8 +314,16 @@ function BookingDetailsPanel({
         {variant === "bookings" ? <Descriptions.Item label="Tour code">{booking.tourCode ?? "—"}</Descriptions.Item> : null}
         {variant === "bookings" ? <Descriptions.Item label="Departure">{booking.departureDate ? formatDateOnly(booking.departureDate) : "—"}</Descriptions.Item> : null}
         {variant === "bookings" ? <Descriptions.Item label="Party size">{booking.partySize ?? "—"}</Descriptions.Item> : null}
-        {variant === "bookings" && booking.rooms !== undefined ? <Descriptions.Item label="Rooms">{booking.rooms}</Descriptions.Item> : null}
+        {variant === "bookings" && roomSelections.length > 0 ? (
+          <Descriptions.Item label="Rooms">
+            {roomSelections.map((selection) => `${selection.quantity} × ${getRoomTypeLabel(selection.roomType, "en")}`).join(", ")}
+          </Descriptions.Item>
+        ) : null}
         <Descriptions.Item label={variant === "inquiries" ? "Message" : "Notes"}>{booking.notes ?? "—"}</Descriptions.Item>
+        {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Inquiry submitted">{formatAdminDateTime(booking.inquirySubmittedAt)}</Descriptions.Item> : null}
+        {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Customer question">{booking.inquiryMessage || "No question provided"}</Descriptions.Item> : null}
+        {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Selected add-ons">{booking.addOnSelections?.length ? `${booking.addOnSelections.length} selection${booking.addOnSelections.length === 1 ? "" : "s"}` : "None"}</Descriptions.Item> : null}
+        {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Inquiry notification">{booking.inquiryEmailError ? <Tag color="error">Failed</Tag> : booking.inquiryEmailSentAt ? <Tag color="success">Sent</Tag> : <Tag>Pending</Tag>}</Descriptions.Item> : null}
         <Descriptions.Item label="Created">{formatAdminDateTime(booking.createdAt)}</Descriptions.Item>
         <Descriptions.Item label="Updated">{formatAdminDateTime(booking.updatedAt)}</Descriptions.Item>
       </Descriptions>

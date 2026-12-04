@@ -1,8 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
   createCheckoutReturnUrls,
-  calculateRoomPriceTotal,
-  getFareAmountInCents,
   normalizeCurrency,
   validateCheckoutInput,
 } from "@/lib/payment-domain";
@@ -14,7 +12,14 @@ import {
 } from "@/lib/supabase-payments";
 import { loadPublishedTours } from "@/lib/supabase-tours";
 import { loadBookingById } from "@/lib/supabase-bookings";
-import { DEFAULT_ROOM_PRICE_CENTS } from "@/lib/room-pricing";
+import {
+  calculateRoomSelectionsTotal,
+  getBookingRoomSelections,
+  getRoomTypeLabel,
+  getRoomTypePriceCents,
+  normalizeRoomPrices,
+} from "@/lib/room-pricing";
+import { calculateTourCheckoutTotal } from "@/lib/tour-package-pricing";
 
 export const runtime = "nodejs";
 
@@ -23,10 +28,6 @@ export async function POST(request: Request) {
     const input = validateCheckoutInput(await request.json());
     const tour = (await loadPublishedTours()).find((entry) => entry.slug === input.tourSlug);
     if (!tour) return Response.json({ error: "Tour not found" }, { status: 400 });
-    const fare = tour.fares?.find(
-      (candidate) => candidate.label.toLowerCase() === input.fareLabel.toLowerCase(),
-    );
-    if (!fare) return Response.json({ error: "Fare not found" }, { status: 400 });
 
     const booking = await loadBookingById(input.bookingId);
     if (
@@ -37,13 +38,19 @@ export async function POST(request: Request) {
       return Response.json({ error: "Booking not found" }, { status: 400 });
     }
 
-    const amountCents = getFareAmountInCents(fare.price);
-    const tourTaxCents = Math.round(amountCents * 0.13);
-    const roomPriceCents = tour.roomPriceCents ?? DEFAULT_ROOM_PRICE_CENTS;
-    const roomTotalCents = calculateRoomPriceTotal(roomPriceCents, booking?.rooms);
+    const roomPrices = normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents);
+    const roomSelections = getBookingRoomSelections(booking);
+    const roomTotalCents = calculateRoomSelectionsTotal(roomPrices, roomSelections);
     const addOnSelections = validateAddOnSelections(tour.addOns ?? [], input.addOnSelections ?? []);
     const addOnTotal = calculateAddOnTotal(tour.addOns ?? [], addOnSelections);
-    const totalAmountCents = amountCents + tourTaxCents + roomTotalCents + addOnTotal;
+    const checkoutTotal = calculateTourCheckoutTotal(
+      tour.fares ?? [],
+      booking.adults ?? Number.NaN,
+      booking.children ?? Number.NaN,
+      roomTotalCents,
+      addOnTotal,
+    );
+    const { packagePrice, tourTaxCents, totalCents: totalAmountCents } = checkoutTotal;
     const currency = normalizeCurrency("CAD");
     const paymentId = `pay_${randomUUID()}`;
     const reference = `PAY-${new Date().getUTCFullYear()}-${paymentId.slice(-8).toUpperCase()}`;
@@ -53,7 +60,7 @@ export async function POST(request: Request) {
       reference,
       bookingId: input.bookingId,
       tourSlug: tour.slug,
-      fareLabel: fare.label,
+      fareLabel: packagePrice.fareLabel,
       paymentType: input.paymentType,
       customerEmail: input.customerEmail,
       amountCents: totalAmountCents,
@@ -74,26 +81,24 @@ export async function POST(request: Request) {
           quantity: 1,
           price_data: {
             currency,
-            unit_amount: amountCents + tourTaxCents,
+            unit_amount: packagePrice.totalCents + tourTaxCents,
             product_data: {
-              name: `${tour.title} — ${fare.label}`,
+              name: `${tour.title} — ${packagePrice.fareLabel}`,
               description: `${input.paymentType} payment for ${tour.title}`,
             },
           },
         },
-        ...(booking?.rooms && roomPriceCents > 0
-          ? [{
-              quantity: booking.rooms,
+        ...roomSelections.map((selection) => ({
+              quantity: selection.quantity,
               price_data: {
                 currency,
-                unit_amount: roomPriceCents,
+                unit_amount: getRoomTypePriceCents(roomPrices, selection.roomType),
                 product_data: {
-                  name: `${tour.title} — Room price`,
+                  name: `${tour.title} — ${getRoomTypeLabel(selection.roomType, "en")}`,
                   description: `Room charge for ${tour.title}`,
                 },
               },
-            }]
-          : []),
+            })),
         ...addOnSelections.map((selection) => {
           const item = tour.addOns!.find((candidate) => candidate.id === selection.addOnId)!;
           const ticket = item.ticketTypes.find((candidate) => candidate.id === selection.ticketTypeId)!;
@@ -104,10 +109,16 @@ export async function POST(request: Request) {
         paymentId,
         paymentReference: reference,
         tourSlug: tour.slug,
-        fareLabel: fare.label,
+        fareLabel: packagePrice.fareLabel,
         paymentType: input.paymentType,
+        adults: String(booking.adults),
+        children: String(booking.children),
+        packageTotalCents: String(packagePrice.totalCents),
+        tourTaxCents: String(tourTaxCents),
         addOnTotalCents: String(addOnTotal),
         roomCount: String(booking?.rooms ?? 0),
+        roomType: booking.roomType ?? "",
+        roomSelections: JSON.stringify(roomSelections),
         roomTotalCents: String(roomTotalCents),
       },
       success_url: returnUrls.successUrl,
@@ -118,7 +129,7 @@ export async function POST(request: Request) {
     return Response.json({ url: session.url, paymentId });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to start checkout";
-    const status = /required|valid|not found|only CAD/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
+    const status = /required|valid|not found|room type|only CAD|adult|children/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
     console.error("Checkout session creation failed", error);
     return Response.json({ error: status === 500 ? "Unable to start checkout" : message }, { status });
   }

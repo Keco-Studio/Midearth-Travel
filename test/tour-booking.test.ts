@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import postcss, { type Rule } from "postcss";
 import * as paymentDomain from "../src/lib/payment-domain.ts";
 import { buildTourBookingRequest } from "../src/lib/tour-booking-request.ts";
 
@@ -13,6 +14,11 @@ type TourBookingValidator = (value: unknown) => {
   adults: number;
   children: number;
   rooms?: number;
+  roomType?: "single" | "double" | "triple" | "quad";
+  roomSelections?: Array<{
+    roomType: "single" | "double" | "triple" | "quad";
+    quantity: number;
+  }>;
   notes: string;
   locale: "en" | "zh";
 };
@@ -37,6 +43,7 @@ test("validates the details collected before an online tour payment", () => {
       adults: "2",
       children: "1",
       rooms: "3",
+      roomType: "triple",
       notes: " Window seats, please. ",
       locale: "zh",
     }),
@@ -49,6 +56,7 @@ test("validates the details collected before an online tour payment", () => {
       adults: 2,
       children: 1,
       rooms: 3,
+      roomType: "triple",
       notes: "Window seats, please.",
       locale: "zh",
     },
@@ -98,6 +106,33 @@ test("validates the details collected before an online tour payment", () => {
   }
 
   assert.throws(
+    () => validateTourBookingInput({
+      tourSlug: "maple-leaves",
+      customerName: "Ada",
+      customerEmail: "ada@example.com",
+      customerPhone: "613-555-0123",
+      departureDate: "July 11",
+      adults: 1,
+      children: 0,
+      rooms: "1",
+    }),
+    /room type/i,
+  );
+  assert.throws(
+    () => validateTourBookingInput({
+      tourSlug: "maple-leaves",
+      customerName: "Ada",
+      customerEmail: "ada@example.com",
+      customerPhone: "613-555-0123",
+      departureDate: "July 11",
+      adults: 1,
+      children: 0,
+      roomType: "suite",
+    }),
+    /room type/i,
+  );
+
+  assert.throws(
     () =>
       validateTourBookingInput({
         tourSlug: "maple-leaves",
@@ -138,6 +173,7 @@ test("builds a booking request with the active language", () => {
         adults: "2",
         children: "1",
         rooms: "",
+        roomType: "",
         notes: "Window seats, please.",
       },
       "maple-leaves",
@@ -152,9 +188,45 @@ test("builds a booking request with the active language", () => {
       adults: "2",
       children: "1",
       rooms: "",
+      roomType: "",
       notes: "Window seats, please.",
       locale: "zh",
     },
+  );
+});
+
+test("validates multiple room quantities in one booking request", () => {
+  const result = paymentDomain.validateTourBookingInput({
+    tourSlug: "maple-leaves",
+    customerName: "Ada",
+    customerEmail: "ada@example.com",
+    customerPhone: "613-555-0123",
+    departureDate: "July 11",
+    adults: 2,
+    children: 0,
+    roomSelections: [
+      { roomType: "single", quantity: "1" },
+      { roomType: "double", quantity: "2" },
+    ],
+    notes: "",
+  });
+
+  assert.deepEqual(result.roomSelections, [
+    { roomType: "single", quantity: 1 },
+    { roomType: "double", quantity: 2 },
+  ]);
+  assert.throws(
+    () => paymentDomain.validateTourBookingInput({
+      tourSlug: "maple-leaves",
+      customerName: "Ada",
+      customerEmail: "ada@example.com",
+      customerPhone: "613-555-0123",
+      departureDate: "July 11",
+      adults: 2,
+      children: 0,
+      roomSelections: [{ roomType: "single", quantity: 1 }, { roomType: "single", quantity: 2 }],
+    }),
+    /duplicate/i,
   );
 });
 
@@ -174,6 +246,34 @@ test("loads published CMS copy and the resolved page background for tour booking
   assert.match(component, /getLocalizedContent/);
   assert.match(component, /content: ContentData/);
   assert.match(component, /backgroundImage/);
+});
+
+test("keeps room selection rows free of a card shell", () => {
+  const css = readFileSync(
+    new URL(
+      "../src/components/tour/tour-booking-page.module.css",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const root = postcss.parse(css);
+  const roomSelectionRow = root.nodes.find(
+    (node): node is Rule =>
+      node.type === "rule" && node.selector === ".roomSelectionRow",
+  );
+
+  assert.ok(roomSelectionRow, "expected .roomSelectionRow CSS rule");
+
+  const declarations = new Map(
+    roomSelectionRow.nodes
+      .filter((node) => node.type === "decl")
+      .map((node) => [node.prop, node.value]),
+  );
+
+  assert.equal(declarations.has("background"), false);
+  assert.equal(declarations.has("border"), false);
+  assert.equal(declarations.has("border-radius"), false);
+  assert.equal(declarations.has("padding"), false);
 });
 
 test("routes Stripe checkout through the payment result flow", () => {
@@ -200,7 +300,7 @@ test("shows the per-room price and includes requested rooms in the checkout tota
   assert.match(component, /roomTotalCents/);
   assert.match(component, /Room price/);
   assert.match(route, /loadBookingById/);
-  assert.match(route, /calculateRoomPriceTotal/);
+  assert.match(route, /calculateRoomSelectionsTotal/);
 });
 
 test("keeps the Rooms field compact without a per-room helper line", () => {
@@ -210,4 +310,24 @@ test("keeps the Rooms field compact without a per-room helper line", () => {
   );
 
   assert.doesNotMatch(component, /styles\.fieldHint/);
+});
+
+test("shows an independent quantity for every configured room type", () => {
+  const component = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+  const bookingRoute = readFileSync(
+    new URL("../src/app/api/bookings/route.ts", import.meta.url),
+    "utf8",
+  );
+  const checkoutRoute = readFileSync(
+    new URL("../src/app/api/checkout/route.ts", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(component, /getAvailableRoomTypes/);
+  assert.match(component, /roomQuantities/);
+  assert.match(bookingRoute, /requireAvailableRoomSelections/);
+  assert.match(checkoutRoute, /roomSelections\.map/);
 });

@@ -2,7 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CreditCard, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheckBig,
+  CreditCard,
+  LoaderCircle,
+  MessageSquareText,
+} from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
 import { Navbar } from "@/components/navbar";
 import { useLang } from "@/context/lang-context";
@@ -17,16 +24,24 @@ import {
   isBookableTourDeparture,
 } from "@/lib/tour-departure-availability";
 import {
+  buildBookingInquiryRequest,
   buildTourBookingRequest,
   type TourBookingFormValues,
 } from "@/lib/tour-booking-request";
 import styles from "./tour-booking-page.module.css";
 import { calculateAddOnTotal, defaultAddOnSelections, getTourAddOnDescription, type TourAddOnSelection } from "@/lib/tour-add-ons";
-import { formatCadCents, formatCadPrice, parseCadPriceToCents } from "@/lib/cad-price";
+import { formatCadCents } from "@/lib/cad-price";
 import {
-  calculateRoomPriceTotal,
-  DEFAULT_ROOM_PRICE_CENTS,
+  calculateRoomSelectionsTotal,
+  getAvailableRoomTypes,
+  normalizeRoomPrices,
+  type RoomSelection,
+  type RoomType,
 } from "@/lib/room-pricing";
+import {
+  buildTourPackageBreakdown,
+  calculateTourCheckoutTotal,
+} from "@/lib/tour-package-pricing";
 
 type BookingForm = TourBookingFormValues;
 
@@ -38,6 +53,7 @@ const emptyForm: BookingForm = {
   adults: "1",
   children: "0",
   rooms: "",
+  roomType: "",
   notes: "",
 };
 
@@ -52,11 +68,15 @@ export function TourBookingPage({
 }) {
   const { lang } = useLang();
   const [form, setForm] = useState<BookingForm>(emptyForm);
-  const [step, setStep] = useState<"form" | "review">("form");
+  const [step, setStep] = useState<"form" | "review" | "inquiry-success">("form");
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [inquiring, setInquiring] = useState(false);
+  const [inquiryMessage, setInquiryMessage] = useState("");
+  const [inquiryReference, setInquiryReference] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [roomQuantities, setRoomQuantities] = useState<Partial<Record<RoomType, string>>>({});
   const [addOnSelections, setAddOnSelections] = useState<TourAddOnSelection[]>(() => defaultAddOnSelections(tour.addOns ?? []));
 
   const title = getLocalizedTourValue(lang, tour.localizedTitle, getTourDisplayTitle(tour));
@@ -66,23 +86,54 @@ export function TourBookingPage({
     tour.departures ?? [],
     tour.localizedDepartures ?? [],
   );
-  const canContinue = isBookableTourDeparture(
+  const departureIsBookable = isBookableTourDeparture(
     form.departureDate,
     departureOptions,
   );
-  const fare = tour.fares?.[0];
   const addOns = tour.addOns ?? [];
   const addOnTotal = calculateAddOnTotal(addOns, addOnSelections);
-  const packageCents = fare ? parseCadPriceToCents(fare.price) ?? 0 : 0;
-  const tourTaxCents = Math.round(packageCents * 0.13);
-  const roomPriceCents = tour.roomPriceCents ?? DEFAULT_ROOM_PRICE_CENTS;
-  const roomCount = Number.isInteger(Number(form.rooms)) && Number(form.rooms) > 0
-    ? Number(form.rooms)
-    : undefined;
-  const roomTotalCents = calculateRoomPriceTotal(roomPriceCents, roomCount);
-  const totalPrice = formatCadCents(
-    packageCents + tourTaxCents + roomTotalCents + addOnTotal,
-  );
+  const roomPrices = normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents);
+  const availableRoomTypes = getAvailableRoomTypes(roomPrices, lang);
+  const roomSelections: RoomSelection[] = availableRoomTypes.flatMap((room) => {
+    const quantity = Number(roomQuantities[room.type] ?? 0);
+    return Number.isInteger(quantity) && quantity > 0
+      ? [{ roomType: room.type, quantity }]
+      : [];
+  });
+  const roomSelectionIsValid = availableRoomTypes.length === 0
+    || (
+      roomSelections.length > 0
+      && availableRoomTypes.every((room) => {
+        const quantity = Number(roomQuantities[room.type] ?? 0);
+        return Number.isInteger(quantity) && quantity >= 0;
+      })
+    );
+  const roomTotalCents = calculateRoomSelectionsTotal(roomPrices, roomSelections);
+  const checkoutTotal = (() => {
+    try {
+      return calculateTourCheckoutTotal(
+        tour.fares ?? [],
+        Number(form.adults),
+        Number(form.children),
+        roomTotalCents,
+        addOnTotal,
+      );
+    } catch {
+      return null;
+    }
+  })();
+  const canContinue = departureIsBookable
+    && roomSelectionIsValid
+    && checkoutTotal !== null;
+  const tourTaxCents = checkoutTotal?.tourTaxCents ?? 0;
+  const packageBreakdown = checkoutTotal
+    ? buildTourPackageBreakdown(
+        checkoutTotal.packagePrice,
+        Number(form.adults),
+        Number(form.children),
+      )
+    : [];
+  const totalPrice = formatCadCents(checkoutTotal?.totalCents ?? 0);
   const text = {
     book: getLocalizedContent(content, "book", lang, "Book now"),
     complete: getLocalizedContent(content, "complete", lang, "Complete your details, then review your booking and payment amount."),
@@ -94,14 +145,28 @@ export function TourBookingPage({
     adults: getLocalizedContent(content, "adults", lang, "Adults"),
     children: getLocalizedContent(content, "children", lang, "Children"),
     rooms: getLocalizedContent(content, "rooms", lang, "Rooms"),
+    roomType: lang === "zh" ? "房型" : "Room type",
+    selectRoomType: lang === "zh" ? "请选择房型" : "Select a room type",
     roomPrice: getLocalizedContent(
       content,
       "roomPrice",
       lang,
       lang === "zh" ? "房间价格" : "Room price",
     ),
-    notes: getLocalizedContent(content, "notes", lang, "Details"),
-    notesHint: getLocalizedContent(content, "notesHint", lang, "Let us know about any special requirements."),
+    notes: getLocalizedContent(
+      content,
+      "notes",
+      lang,
+      lang === "zh" ? "特殊需求（选填）" : "Special requirements (optional)",
+    ),
+    notesHint: getLocalizedContent(
+      content,
+      "notesHint",
+      lang,
+      lang === "zh"
+        ? "请填写饮食、无障碍、房间安排或其他特殊需求。"
+        : "Dietary, accessibility, rooming, or other special requirements.",
+    ),
     continue: getLocalizedContent(content, "continue", lang, "Continue to review"),
     review: getLocalizedContent(content, "review", lang, "Review your booking"),
     reviewHint: getLocalizedContent(content, "reviewHint", lang, "Check your details before continuing to secure payment."),
@@ -110,6 +175,58 @@ export function TourBookingPage({
     packagePrice: getLocalizedContent(content, "packagePrice", lang, "Package price"),
     back: getLocalizedContent(content, "back", lang, "Back to edit"),
     pay: getLocalizedContent(content, "pay", lang, "Pay securely"),
+    inquiryQuestion: getLocalizedContent(
+      content,
+      "inquiryQuestion",
+      lang,
+      lang === "zh" ? "想咨询的问题" : "Questions for our travel advisor",
+    ),
+    inquiryHint: getLocalizedContent(
+      content,
+      "inquiryHint",
+      lang,
+      lang === "zh"
+        ? "您可以填写有关行程、接送、住宿或其他安排的问题。"
+        : "Ask about the itinerary, transfers, accommodation, or any other arrangements.",
+    ),
+    inquiryPlaceholder: getLocalizedContent(
+      content,
+      "inquiryPlaceholder",
+      lang,
+      lang === "zh" ? "请输入您的问题（选填）" : "Type your question (optional)",
+    ),
+    inquiry: getLocalizedContent(
+      content,
+      "inquiry",
+      lang,
+      lang === "zh" ? "提交询单" : "Book to Inquiry",
+    ),
+    inquirySubmitting: getLocalizedContent(
+      content,
+      "inquirySubmitting",
+      lang,
+      lang === "zh" ? "正在提交" : "Submitting inquiry",
+    ),
+    inquirySuccessTitle: getLocalizedContent(
+      content,
+      "inquirySuccessTitle",
+      lang,
+      lang === "zh" ? "询单已提交" : "Inquiry submitted",
+    ),
+    inquirySuccessMessage: getLocalizedContent(
+      content,
+      "inquirySuccessMessage",
+      lang,
+      lang === "zh"
+        ? "我们已收到您的行程信息和问题，旅游顾问会尽快与您联系。"
+        : "We received your trip details and question. A travel advisor will contact you soon.",
+    ),
+    reference: getLocalizedContent(
+      content,
+      "reference",
+      lang,
+      lang === "zh" ? "订单编号" : "Booking reference",
+    ),
     noPrice: getLocalizedContent(content, "noPrice", lang, "Online payment is not available for this tour. Please contact us for a quote."),
     unavailable: getLocalizedContent(content, "unavailable", lang, "We could not save your booking. Please try again."),
     backToTour: getLocalizedContent(content, "backToTour", lang, "Back to tour details"),
@@ -136,7 +253,7 @@ export function TourBookingPage({
       const response = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildTourBookingRequest(form, tour.slug, lang)),
+        body: JSON.stringify(buildTourBookingRequest(form, tour.slug, lang, roomSelections)),
       });
       const result = (await response.json()) as { bookingId?: string; error?: string };
       if (!response.ok || !result.bookingId) throw new Error(result.error || text.unavailable);
@@ -150,7 +267,7 @@ export function TourBookingPage({
   }
 
   async function startCheckout() {
-    if (!fare || !bookingId) return;
+    if (!checkoutTotal || !bookingId) return;
     setError(null);
     setPaying(true);
     try {
@@ -159,7 +276,7 @@ export function TourBookingPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tourSlug: tour.slug,
-          fareLabel: fare.label,
+          fareLabel: checkoutTotal.packagePrice.fareLabel,
           paymentType: "full",
           customerEmail: form.customerEmail,
           bookingId,
@@ -172,6 +289,41 @@ export function TourBookingPage({
     } catch (checkoutError) {
       setError(checkoutError instanceof Error ? checkoutError.message : text.unavailable);
       setPaying(false);
+    }
+  }
+
+  async function submitInquiry() {
+    if (!bookingId) return;
+    setError(null);
+    setInquiring(true);
+    try {
+      const response = await fetch("/api/bookings/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          buildBookingInquiryRequest(
+            bookingId,
+            form.customerEmail,
+            inquiryMessage,
+            addOnSelections,
+          ),
+        ),
+      });
+      const result = (await response.json()) as {
+        reference?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.reference) {
+        throw new Error(result.error || text.unavailable);
+      }
+      setInquiryReference(result.reference);
+      setStep("inquiry-success");
+    } catch (inquiryError) {
+      setError(
+        inquiryError instanceof Error ? inquiryError.message : text.unavailable,
+      );
+    } finally {
+      setInquiring(false);
     }
   }
 
@@ -254,11 +406,37 @@ export function TourBookingPage({
                       <label htmlFor="children">{text.children}</label>
                       <input id="children" className={styles.input} type="number" min="0" required value={form.children} onChange={(event) => updateForm("children", event.target.value)} />
                     </div>
-                    <div className={styles.field}>
-                      <label htmlFor="rooms">{text.rooms}</label>
-                      <input id="rooms" className={styles.input} type="number" min="1" value={form.rooms} onChange={(event) => updateForm("rooms", event.target.value)} />
-                    </div>
                   </div>
+                  {availableRoomTypes.length > 0 ? (
+                    <div className={styles.roomSelectionField}>
+                      <span className={styles.roomSelectionTitle}>{text.roomType}</span>
+                      <div className={styles.roomSelectionList}>
+                        {availableRoomTypes.map((room) => (
+                          <label className={styles.roomSelectionRow} key={room.type} htmlFor={`room-${room.type}`}>
+                            <span className={styles.roomSelectionLabel}>
+                              <strong>{room.label}</strong>
+                              <span>{formatCadCents(room.priceCents)}</span>
+                            </span>
+                            <span className={styles.roomSelectionQuantity}>
+                              <span>{text.rooms}</span>
+                              <input
+                                id={`room-${room.type}`}
+                                className={styles.input}
+                                type="number"
+                                min="0"
+                                step="1"
+                                value={roomQuantities[room.type] ?? "0"}
+                                onChange={(event) => setRoomQuantities((current) => ({
+                                  ...current,
+                                  [room.type]: event.target.value,
+                                }))}
+                              />
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   <div className={styles.fieldWide}>
                     <label htmlFor="booking-notes">{text.notes}</label>
                     <textarea id="booking-notes" className={styles.textarea} placeholder={text.notesHint} value={form.notes} onChange={(event) => updateForm("notes", event.target.value)} />
@@ -268,16 +446,16 @@ export function TourBookingPage({
                     <button
                       type="submit"
                       className={styles.primaryButton}
-                      disabled={saving || !fare || !canContinue}
+                      disabled={saving || !canContinue}
                     >
                       {saving ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : <ArrowRight size={17} aria-hidden />}
                       {text.continue}
                     </button>
                   </div>
                 </form>
-                {!fare ? <p className={styles.error}>{text.noPrice}</p> : null}
+                {!checkoutTotal ? <p className={styles.error}>{text.noPrice}</p> : null}
               </>
-            ) : (
+            ) : step === "review" ? (
               <>
                 <p className={styles.eyebrow}>{text.book}</p>
                 <h1 className={styles.title}>{text.review}</h1>
@@ -287,12 +465,31 @@ export function TourBookingPage({
                   <div className={styles.reviewRow}><dt>{text.package}</dt><dd>{title}</dd></div>
                   <div className={styles.reviewRow}><dt>{text.departure}</dt><dd>{form.departureDate}</dd></div>
                   <div className={styles.reviewRow}><dt>{text.party}</dt><dd>{partySummary}</dd></div>
-                  {form.rooms.trim() ? <div className={styles.reviewRow}><dt>{text.rooms}</dt><dd>{form.rooms} × {formatCadCents(roomPriceCents)}</dd></div> : null}
+                  {packageBreakdown.map((item) => (
+                    <div className={styles.reviewRow} key={item.kind}>
+                      <dt>
+                        {item.kind === "adult"
+                          ? lang === "zh"
+                            ? `成人套餐（${item.fareLabel}）`
+                            : `Adult package (${item.fareLabel})`
+                          : lang === "zh"
+                            ? "儿童套餐"
+                            : "Child package"}
+                      </dt>
+                      <dd>
+                        {item.quantity} × {formatCadCents(item.unitCents)} = {formatCadCents(item.totalCents)}
+                      </dd>
+                    </div>
+                  ))}
+                  {roomSelections.map((selection) => {
+                    const room = availableRoomTypes.find((candidate) => candidate.type === selection.roomType)!;
+                    return <div className={styles.reviewRow} key={selection.roomType}><dt>{room.label}</dt><dd>{selection.quantity} × {formatCadCents(room.priceCents)}</dd></div>;
+                  })}
                   <div className={styles.reviewRow}><dt>{text.email}</dt><dd>{form.customerEmail}</dd></div>
                 </dl>
                 <div className={styles.totalRow}>
                   <span className={styles.totalLabel}>{text.packagePrice} (before tax)</span>
-                  <span className={styles.totalAmount}>{fare ? formatCadPrice(fare.price) : ""}</span>
+                  <span className={styles.totalAmount}>{checkoutTotal ? formatCadCents(checkoutTotal.packagePrice.totalCents) : ""}</span>
                 </div>
                 <div className={styles.taxRow}><span>Tax on tour fare (13%)</span><span>{formatCadCents(tourTaxCents)}</span></div>
                 {roomTotalCents > 0 ? <div className={styles.taxRow}><span>{text.roomPrice}</span><span>{formatCadCents(roomTotalCents)}</span></div> : null}
@@ -311,14 +508,55 @@ export function TourBookingPage({
                     })}
                   </div>
                 </section> : null}
+                <section className={styles.inquiryPanel} aria-labelledby="inquiry-question-title">
+                  <div>
+                    <h2 id="inquiry-question-title" className={styles.inquiryTitle}>{text.inquiryQuestion}</h2>
+                    <p className={styles.inquiryHint}>{text.inquiryHint}</p>
+                  </div>
+                  <textarea
+                    className={styles.textarea}
+                    value={inquiryMessage}
+                    maxLength={2000}
+                    placeholder={text.inquiryPlaceholder}
+                    onChange={(event) => setInquiryMessage(event.target.value)}
+                  />
+                </section>
                 <div className={styles.reviewActions}>
                   <button type="button" className={styles.secondaryButton} onClick={() => setStep("form")}>{text.back}</button>
-                  <button type="button" className={styles.primaryButton} disabled={paying || !fare} onClick={() => void startCheckout()}>
-                    {paying ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : <CreditCard size={17} aria-hidden />}
-                    {paying ? text.pay : `${text.pay} ${totalPrice}`}
-                  </button>
+                  <div className={styles.checkoutActions}>
+                    <button
+                      type="button"
+                      className={`${styles.secondaryButton} ${styles.inquiryButton}`}
+                      disabled={inquiring || paying}
+                      onClick={() => void submitInquiry()}
+                    >
+                      {inquiring ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : <MessageSquareText size={17} aria-hidden />}
+                      {inquiring ? text.inquirySubmitting : text.inquiry}
+                    </button>
+                    <button type="button" className={styles.primaryButton} disabled={paying || inquiring || !checkoutTotal} onClick={() => void startCheckout()}>
+                      {paying ? <LoaderCircle size={17} className="animate-spin" aria-hidden /> : <CreditCard size={17} aria-hidden />}
+                      {paying ? text.pay : `${text.pay} ${totalPrice}`}
+                    </button>
+                  </div>
                 </div>
               </>
+            ) : (
+              <div className={styles.successCard} role="status">
+                <span className={styles.successIcon} aria-hidden="true">
+                  <CircleCheckBig size={30} />
+                </span>
+                <p className={styles.eyebrow}>{text.book}</p>
+                <h1 className={styles.title}>{text.inquirySuccessTitle}</h1>
+                <p className={styles.description}>{text.inquirySuccessMessage}</p>
+                <p className={styles.successReference}>
+                  <span>{text.reference}</span>
+                  <strong>{inquiryReference}</strong>
+                </p>
+                <Link href={`/tours/${tour.slug}`} className={styles.primaryButton}>
+                  <ArrowLeft size={17} aria-hidden />
+                  {text.backToTour}
+                </Link>
+              </div>
             )}
             {error ? <p className={styles.error} role="alert">{error}</p> : null}
           </section>
