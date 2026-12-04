@@ -93,22 +93,28 @@ test("moves and removes Hot Sales promotions by tour slug", () => {
   assert.deepEqual(removeHotSalePromotion([first, second], "first"), [second]);
 });
 
-test("shows the lowest Tour Library fare as read-only original price", () => {
+test("shows the Quad fare as the read-only original price", () => {
   const record = {
     fares: {
-      child: "",
+      child: "$99",
       single: "$1,299",
       double: "CAD $899",
       triple: "$749.50",
-      quad: "Call for quote",
+      quad: "$969",
     },
   } as TourRecord;
 
-  assert.equal(getTourRecordOriginalPrice(record), "CAD $749.50");
+  assert.equal(getTourRecordOriginalPrice(record), "CAD $969.00");
   assert.equal(
     getTourRecordOriginalPrice({
       ...record,
-      fares: { child: "", single: "", double: "", triple: "", quad: "" },
+      fares: {
+        child: "$99",
+        single: "$1,299",
+        double: "CAD $899",
+        triple: "$749.50",
+        quad: "Call for quote",
+      },
     }),
     null,
   );

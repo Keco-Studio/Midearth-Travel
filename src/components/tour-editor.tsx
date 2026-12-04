@@ -692,7 +692,7 @@ export function TourEditor({
                   <Form.Item
                     name="salePrice"
                     label="Discounted price (CAD)"
-                    tooltip="Optional for description-only offers. The original price comes from the lowest fare above."
+                    tooltip="Optional for description-only offers. The original price comes from the Quad fare above."
                   >
                     <Input placeholder="e.g. 599" />
                   </Form.Item>

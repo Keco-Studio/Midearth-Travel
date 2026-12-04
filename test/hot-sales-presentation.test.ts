@@ -42,7 +42,7 @@ const tour: Tour = {
   image: "/cruise.jpg",
   tags: [],
   tourType: "Cruise",
-  fares: [{ label: "Double", price: "$1,299" }],
+  fares: [{ label: "Quad", price: "$1,299" }],
 };
 
 test("presents original and discounted prices only for numeric promotions", () => {

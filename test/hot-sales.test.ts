@@ -23,8 +23,8 @@ const pricedTour: Tour = {
   tags: [],
   tourType: "Bus Tour",
   fares: [
-    { label: "Double", price: "$969" },
-    { label: "Quad", price: "CAD $639.00" },
+    { label: "Double", price: "$270" },
+    { label: "Quad", price: "CAD $969.00" },
     { label: "Single", price: "$1,699" },
   ],
 };
@@ -63,13 +63,16 @@ test("normalizes persisted Hot Sales promotions and removes duplicate tours", ()
   assert.equal(serializeHotSalePromotions(promotions), JSON.stringify(promotions));
 });
 
-test("derives the original Hot Sales price from the lowest valid fare", () => {
-  assert.equal(getTourOriginalPrice(pricedTour), "CAD $639.00");
+test("derives the original Hot Sales price from the Quad fare only", () => {
+  assert.equal(getTourOriginalPrice(pricedTour), "CAD $969.00");
   assert.equal(getTourOriginalPrice({ ...pricedTour, fares: [] }), null);
   assert.equal(
     getTourOriginalPrice({
       ...pricedTour,
-      fares: [{ label: "Adult", price: "Call for quote" }],
+      fares: [
+        { label: "Double", price: "$2,199" },
+        { label: "Quad", price: "Call for quote" },
+      ],
     }),
     null,
   );
@@ -133,7 +136,7 @@ test("rejects invalid Hot Sales publication values", () => {
     /valid CAD/i,
   );
   assert.throws(
-    () => validateHotSalesForPublish(contentFor("700"), [pricedTour]),
+    () => validateHotSalesForPublish(contentFor("1000"), [pricedTour]),
     /lower than/i,
   );
   assert.throws(
@@ -158,10 +161,10 @@ test("validates Tour Library Hot Sale fields before saving", () => {
     localizedHotSaleDescription: "",
     fares: {
       child: "",
-      single: "$1,699",
-      double: "$969",
+      single: "$270",
+      double: "$2,199",
       triple: "",
-      quad: "CAD $639.00",
+      quad: "CAD $969.00",
     },
   } as Pick<
     TourRecord,
@@ -197,8 +200,23 @@ test("validates Tour Library Hot Sale fields before saving", () => {
     /valid CAD/i,
   );
   assert.throws(
-    () => validateTourRecordHotSale({ ...record, salePrice: "700" }),
+    () => validateTourRecordHotSale({ ...record, salePrice: "1000" }),
     /lower than/i,
+  );
+  assert.throws(
+    () =>
+      validateTourRecordHotSale({
+        ...record,
+        salePrice: "800",
+        fares: {
+          child: "$0",
+          single: "$270",
+          double: "$2,199",
+          triple: "$0",
+          quad: "$0",
+        },
+      }),
+    /original fare/i,
   );
   assert.throws(
     () =>
@@ -235,7 +253,7 @@ test("resolves valid published Hot Sales entries in CMS order", () => {
       originalPrice: entry.originalPrice,
       salePrice: entry.salePrice,
     })),
-    [{ slug: "maritime", originalPrice: "CAD $639.00", salePrice: "CAD $599.00" }],
+    [{ slug: "maritime", originalPrice: "CAD $969.00", salePrice: "CAD $599.00" }],
   );
 });
 
@@ -244,7 +262,7 @@ test("falls back to the available language for a description-only promotion", ()
     tour: pricedTour,
     tourSlug: pricedTour.slug,
     salePrice: null,
-    originalPrice: "CAD $639.00",
+    originalPrice: "CAD $969.00",
     offerDescription: "",
     localizedOfferDescription: "第三、四人半价",
   };
