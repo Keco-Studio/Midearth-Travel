@@ -80,7 +80,7 @@ export function HotSalesEditor({
         <div>
           <Typography.Title level={5}>Promoted tours</Typography.Title>
           <Typography.Paragraph type="secondary">
-            Add tours in display order. Original prices come from Tour Library fares.
+            Add tours in display order. Original prices come from the Tour Library Quad fare.
           </Typography.Paragraph>
         </div>
         <Space.Compact className="cms-hot-sales-add-control">

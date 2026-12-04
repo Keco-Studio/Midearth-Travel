@@ -18,7 +18,7 @@ Add `Hot Sales` as a fixed Homepage module immediately before `Featured Tours` i
 - each selected tour has a discounted price plus optional English and Chinese offer descriptions;
 - the selected-tour list controls both membership and display order.
 
-The editor shows the tour's normal starting price as read-only context. That price is derived from the lowest valid fare already stored on the tour and is not copied into Hot Sales content.
+The editor shows the tour's Quad fare as read-only original-price context. That price is derived from the Quad fare already stored on the tour and is not copied into Hot Sales content.
 
 ### Tour Library
 
@@ -87,7 +87,7 @@ Existing static fallback tours continue to render if Supabase is unavailable. Le
 - A promotion references an existing tour slug only once.
 - A selected tour requires a discounted price, an offer description, or both.
 - A discounted price must parse as a positive CAD amount.
-- When both prices are numeric, the discounted price must be lower than the derived original starting price.
+- When both prices are numeric, the discounted price must be lower than the tour's Quad fare.
 - A tour without a valid original fare may use a description-only promotion but cannot publish a discounted price.
 - Draft and unpublished tours can be edited but are excluded from public Hot Sales output.
 

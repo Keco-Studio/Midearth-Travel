@@ -148,18 +148,13 @@ export function removeHotSalePromotion(
 export function getTourRecordOriginalPrice(
   tour: Pick<TourRecord, "fares">,
 ): string | null {
-  const prices = Object.values(tour.fares)
-    .map(parseCadPriceToCents)
-    .filter((price): price is number => price !== null);
-  return prices.length > 0 ? formatCadCents(Math.min(...prices)) : null;
+  const price = getTourRecordOriginalPriceCents(tour);
+  return price === null ? null : formatCadCents(price);
 }
 
 export function getTourOriginalPrice(tour: Pick<Tour, "fares">): string | null {
-  const prices = (tour.fares ?? [])
-    .map((fare) => parseCadPriceToCents(fare.price))
-    .filter((price): price is number => price !== null);
-
-  return prices.length > 0 ? formatCadCents(Math.min(...prices)) : null;
+  const price = getTourOriginalPriceCents(tour);
+  return price === null ? null : formatCadCents(price);
 }
 
 export function getHotSaleRegionBadge(
@@ -201,13 +196,7 @@ export function validateTourRecordHotSale(
     );
   }
 
-  const originalPrice = Object.values(tour.fares)
-    .map(parseCadPriceToCents)
-    .filter((price): price is number => price !== null)
-    .reduce<number | null>(
-      (lowest, price) => (lowest === null ? price : Math.min(lowest, price)),
-      null,
-    );
+  const originalPrice = getTourRecordOriginalPriceCents(tour);
   if (originalPrice === null) {
     throw new HotSalesPublishError(
       `${tour.title} needs an original fare before adding a discounted price.`,
@@ -358,8 +347,16 @@ function normalizePromotionPatch(
 }
 
 function getTourOriginalPriceCents(tour: Pick<Tour, "fares">): number | null {
-  const prices = (tour.fares ?? [])
-    .map((fare) => parseCadPriceToCents(fare.price))
-    .filter((price): price is number => price !== null);
-  return prices.length > 0 ? Math.min(...prices) : null;
+  const quadFare = (tour.fares ?? []).find(
+    (fare) => fare.label.trim().toLowerCase() === "quad",
+  );
+  const price = quadFare ? parseCadPriceToCents(quadFare.price) : null;
+  return price !== null && price > 0 ? price : null;
+}
+
+function getTourRecordOriginalPriceCents(
+  tour: Pick<TourRecord, "fares">,
+): number | null {
+  const price = parseCadPriceToCents(tour.fares.quad);
+  return price !== null && price > 0 ? price : null;
 }
