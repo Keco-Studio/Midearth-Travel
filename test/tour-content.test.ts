@@ -141,6 +141,7 @@ test("maps editable tour fields to public tours while retaining rich static deta
     },
     fares: { ...seed.fares, double: "$999" },
     roomPriceCents: 7200,
+    roomPrices: { single: 8900, double: 7200, triple: 0, quad: 11900 },
     specialOffer: false,
     salePrice: "$799",
     hotSaleDescription: "Last minute departure",
@@ -174,11 +175,29 @@ test("maps editable tour fields to public tours while retaining rich static deta
   ]);
   assert.equal(mapped.fares?.find((fare) => fare.label === "Double")?.price, "$999");
   assert.equal(mapped.roomPriceCents, 7200);
+  assert.deepEqual(mapped.roomPrices, {
+    single: 8900,
+    double: 7200,
+    triple: 0,
+    quad: 11900,
+  });
   assert.equal(mapped.featured, false);
   assert.equal(mapped.hotSalePrice, "$799");
   assert.equal(mapped.hotSaleDescription, "Last minute departure");
   assert.equal(mapped.localizedHotSaleDescription, "即将成团");
   assert.deepEqual(mapped.itinerary, base.itinerary);
+});
+
+test("migrates a legacy generic room price to the two-person room", () => {
+  const legacy = { ...seed, roomPriceCents: 7200 } as Partial<typeof seed>;
+  delete legacy.roomPrices;
+
+  assert.deepEqual(mapTourRecordToPublicTour(legacy as typeof seed).roomPrices, {
+    single: 0,
+    double: 7200,
+    triple: 0,
+    quad: 0,
+  });
 });
 
 test("omits policy and exclusion sections cleared in the CMS", () => {

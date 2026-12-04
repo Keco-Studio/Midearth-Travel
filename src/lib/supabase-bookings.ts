@@ -5,10 +5,14 @@ import {
   bookingToRow,
   loadBookingByIdWithRequest,
   rowToBooking,
+  updateBookingInquiryEmailWithRequest,
+  updateBookingInquiryWithRequest,
   type BookingRow,
 } from "@/lib/booking-records";
 import type { BookingLocale } from "@/lib/payment-domain";
+import type { TourAddOnSelection } from "@/lib/tour-add-ons";
 import type { BookingRecord, BookingStatus } from "@/types/cms";
+import { getRoomTypeLabel, type RoomSelection, type RoomType } from "@/lib/room-pricing";
 
 function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
@@ -43,6 +47,44 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export function loadBookingById(id: string): Promise<BookingRecord | null> {
   return loadBookingByIdWithRequest(id, request);
+}
+
+export function saveBookingInquiry(
+  id: string,
+  message: string,
+  addOnSelections: TourAddOnSelection[],
+): Promise<BookingRecord> {
+  return updateBookingInquiryWithRequest(
+    id,
+    message,
+    addOnSelections,
+    new Date().toISOString(),
+    request,
+  );
+}
+
+export function markBookingInquiryEmailSent(
+  id: string,
+  emailId: string,
+): Promise<void> {
+  return updateBookingInquiryEmailWithRequest(
+    id,
+    { emailId },
+    new Date().toISOString(),
+    request,
+  );
+}
+
+export function recordBookingInquiryEmailError(
+  id: string,
+  error: string,
+): Promise<void> {
+  return updateBookingInquiryEmailWithRequest(
+    id,
+    { error },
+    new Date().toISOString(),
+    request,
+  );
 }
 
 export async function loadBookings(): Promise<BookingRecord[]> {
@@ -113,6 +155,8 @@ export async function createTourBooking(input: {
   adults: number;
   children: number;
   rooms?: number;
+  roomType?: RoomType;
+  roomSelections?: RoomSelection[];
   notes: string;
   locale: BookingLocale;
 }): Promise<BookingRecord> {
@@ -123,6 +167,10 @@ export async function createTourBooking(input: {
     `Requested departure: ${input.departureDate}`,
     `Travel party: ${input.adults} adult${input.adults === 1 ? "" : "s"}, ${input.children} child${input.children === 1 ? "" : "ren"}`,
     input.rooms === undefined ? "" : `Rooms: ${input.rooms}`,
+    input.roomType === undefined ? "" : `Room type: ${input.roomType}`,
+    input.roomSelections?.length
+      ? `Rooms: ${input.roomSelections.map((selection) => `${selection.quantity} × ${getRoomTypeLabel(selection.roomType, "en")}`).join(", ")}`
+      : "",
     input.notes,
   ].filter(Boolean);
   const booking: BookingRecord = {
@@ -142,6 +190,8 @@ export async function createTourBooking(input: {
     adults: input.adults,
     children: input.children,
     rooms: input.rooms,
+    roomType: input.roomType,
+    roomSelections: input.roomSelections,
     departureSelection: input.departureDate,
     notes: details.join("\n"),
     createdAt: now,

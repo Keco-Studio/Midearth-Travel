@@ -1,6 +1,15 @@
 import type Stripe from "stripe";
 import type { TourAddOnSelection } from "./tour-add-ons";
+import { isRoomType, parseRoomSelections, type RoomSelection, type RoomType } from "./room-pricing.ts";
 export { calculateRoomPriceTotal } from "./room-pricing.ts";
+export {
+  buildTourPackageBreakdown,
+  calculateTourCheckoutTotal,
+  calculateTourPackagePrice,
+  type TourPackageBreakdownItem,
+  type TourCheckoutTotal,
+  type TourPackagePrice,
+} from "./tour-package-pricing.ts";
 
 export type InternalPaymentStatus = "pending" | "paid" | "failed";
 
@@ -24,8 +33,17 @@ export type TourBookingInput = {
   adults: number;
   children: number;
   rooms?: number;
+  roomType?: RoomType;
+  roomSelections?: RoomSelection[];
   notes: string;
   locale: BookingLocale;
+};
+
+export type BookingInquiryInput = {
+  bookingId: string;
+  customerEmail: string;
+  message: string;
+  addOnSelections: TourAddOnSelection[];
 };
 
 function parseBookingLocale(value: unknown): BookingLocale {
@@ -75,6 +93,13 @@ export function validateTourBookingInput(value: unknown): TourBookingInput {
   const rooms = roomValue === undefined || roomValue === null || roomValue === ""
     ? undefined
     : Number(roomValue);
+  const roomTypeValue = typeof input.roomType === "string" ? input.roomType.trim() : input.roomType;
+  const roomType = roomTypeValue === undefined || roomTypeValue === null || roomTypeValue === ""
+    ? undefined
+    : roomTypeValue;
+  const roomSelections = input.roomSelections === undefined
+    ? undefined
+    : parseRoomSelections(input.roomSelections);
 
   if (!tourSlug || !customerName || !customerPhone || !departureDate || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
     throw new Error("Please complete all required booking details");
@@ -88,6 +113,9 @@ export function validateTourBookingInput(value: unknown): TourBookingInput {
   if (rooms !== undefined && (!Number.isInteger(rooms) || rooms < 1)) {
     throw new Error("Rooms must be a positive whole number");
   }
+  if ((rooms === undefined) !== (roomType === undefined) || (roomType !== undefined && !isRoomType(roomType))) {
+    throw new Error("A valid room type is required with the room count");
+  }
 
   return {
     tourSlug,
@@ -98,6 +126,8 @@ export function validateTourBookingInput(value: unknown): TourBookingInput {
     adults,
     children,
     ...(rooms === undefined ? {} : { rooms }),
+    ...(roomType === undefined ? {} : { roomType }),
+    ...(roomSelections === undefined ? {} : { roomSelections }),
     notes,
     locale: parseBookingLocale(input.locale),
   };
@@ -126,6 +156,38 @@ export function validateCheckoutInput(value: unknown): CheckoutInput {
   };
   if (Array.isArray(input.addOnSelections)) result.addOnSelections = input.addOnSelections as TourAddOnSelection[];
   return result;
+}
+
+export function validateBookingInquiryInput(value: unknown): BookingInquiryInput {
+  if (!value || typeof value !== "object") {
+    throw new Error("Inquiry request body is required");
+  }
+
+  const input = value as Record<string, unknown>;
+  const bookingId = typeof input.bookingId === "string" ? input.bookingId.trim() : "";
+  const customerEmail = typeof input.customerEmail === "string"
+    ? input.customerEmail.trim()
+    : "";
+  const message = typeof input.message === "string" ? input.message.trim() : "";
+  const addOnSelections = input.addOnSelections ?? [];
+
+  if (!bookingId) throw new Error("A booking is required for an inquiry");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
+    throw new Error("A valid customer email is required for an inquiry");
+  }
+  if (message.length > 2000) {
+    throw new Error("Inquiry message must be 2000 characters or fewer");
+  }
+  if (!Array.isArray(addOnSelections)) {
+    throw new Error("Inquiry add-on selections must be an array");
+  }
+
+  return {
+    bookingId,
+    customerEmail,
+    message,
+    addOnSelections: addOnSelections as TourAddOnSelection[],
+  };
 }
 
 export function normalizeCurrency(currency: string): "cad" {

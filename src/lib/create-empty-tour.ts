@@ -1,5 +1,5 @@
 import type { TourEssentialFields, TourFareFields, TourRecord } from "../types/cms.ts";
-import { DEFAULT_ROOM_PRICE_CENTS } from "./room-pricing.ts";
+import { DEFAULT_ROOM_PRICE_CENTS, normalizeRoomPrices } from "./room-pricing.ts";
 
 export function createEmptyTourRecord(
   existingSlugs: readonly string[] = [],
@@ -48,6 +48,7 @@ export function createEmptyTourRecord(
     essentials: emptyEssentials(),
     fares: emptyFares(),
     roomPriceCents: DEFAULT_ROOM_PRICE_CENTS,
+    roomPrices: normalizeRoomPrices(undefined, DEFAULT_ROOM_PRICE_CENTS),
     pdfTitle: "",
     localizedPdfTitle: "",
     pdfFileName: "",

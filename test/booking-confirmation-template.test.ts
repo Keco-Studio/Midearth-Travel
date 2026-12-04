@@ -34,6 +34,7 @@ test("renders Chinese booking facts in both formats", () => {
     adults: 2,
     children: 1,
     rooms: 2,
+    roomType: "double",
     duration: "8天7晚",
     departureCity: "渥太华",
     meetingPlace: "中环旅游办公室",
@@ -52,6 +53,8 @@ test("renders Chinese booking facts in both formats", () => {
     "2 位成人",
     "1 位儿童",
     "房间数",
+    "房型",
+    "2人间",
     "8天7晚",
     "渥太华",
     "中环旅游办公室",
@@ -61,6 +64,30 @@ test("renders Chinese booking facts in both formats", () => {
   }
   assert.match(result.html, /查看行程/);
   assert.match(result.text, /查看行程/);
+});
+
+test("renders every selected room type in both email formats", () => {
+  const result = renderBookingConfirmationEmail({
+    locale: "en",
+    content,
+    customerName: "Ada Lovelace",
+    bookingReference: "TB-MULTI",
+    tourTitle: "Maple Leaves",
+    departureSelection: "October 12",
+    adults: 3,
+    children: 0,
+    roomSelections: [
+      { roomType: "single", quantity: 1 },
+      { roomType: "double", quantity: 2 },
+    ],
+    duration: "8 days",
+    amountCents: 259900,
+    currency: "cad",
+    tourUrl: "https://midearth.ca/tours/maple-leaves",
+  });
+
+  assertPresentInBoth(result, "1 × 1-person room");
+  assertPresentInBoth(result, "2 × 2-person room");
 });
 
 test("renders English labels and falls back to fixed English copy when CMS copy is absent", () => {

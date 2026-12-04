@@ -1,6 +1,7 @@
 import type { BookingLocale } from "./payment-domain.ts";
 import { getLocalizedContent } from "./localized-content.ts";
 import { formatCurrencyAmount } from "./cad-price.ts";
+import { getRoomTypeLabel, type RoomSelection, type RoomType } from "./room-pricing.ts";
 
 export type BookingConfirmationRenderInput = {
   locale: BookingLocale;
@@ -13,6 +14,8 @@ export type BookingConfirmationRenderInput = {
   adults: number;
   children: number;
   rooms?: number;
+  roomType?: RoomType;
+  roomSelections?: RoomSelection[];
   duration: string;
   departureCity?: string;
   meetingPlace?: string;
@@ -34,6 +37,7 @@ type BookingLabels = {
   departure: string;
   party: string;
   rooms: string;
+  roomType: string;
   duration: string;
   departureCity: string;
   meetingPlace: string;
@@ -55,6 +59,7 @@ const labels: Record<BookingLocale, BookingLabels> = {
     departure: "Departure",
     party: "Travel party",
     rooms: "Rooms",
+    roomType: "Room type",
     duration: "Duration",
     departureCity: "Departure city",
     meetingPlace: "Meeting place",
@@ -69,6 +74,7 @@ const labels: Record<BookingLocale, BookingLabels> = {
     departure: "出发日期",
     party: "出行人数",
     rooms: "房间数",
+    roomType: "房型",
     duration: "行程时长",
     departureCity: "出发城市",
     meetingPlace: "集合地点",
@@ -145,8 +151,21 @@ function createFacts(
     { label: localizedLabels.party, value: formatParty(input.locale, input.adults, input.children) },
   );
 
-  if (input.rooms !== undefined) {
+  if (input.roomSelections?.length) {
+    for (const selection of input.roomSelections) {
+      facts.push({
+        label: localizedLabels.rooms,
+        value: `${selection.quantity} × ${getRoomTypeLabel(selection.roomType, input.locale)}`,
+      });
+    }
+  } else if (input.rooms !== undefined) {
     facts.push({ label: localizedLabels.rooms, value: String(input.rooms) });
+  }
+  if (!input.roomSelections?.length && input.roomType !== undefined) {
+    facts.push({
+      label: localizedLabels.roomType,
+      value: getRoomTypeLabel(input.roomType, input.locale),
+    });
   }
 
   facts.push({ label: localizedLabels.duration, value: input.duration });

@@ -38,6 +38,7 @@ import {
   EXPLORE_MONTH_LABELS,
 } from "@/lib/explore-by-month";
 import type { TourRecord } from "@/types/cms";
+import { ROOM_TYPES, type RoomPrices, type RoomType } from "@/lib/room-pricing";
 
 type TourEditorProps = {
   tour: TourRecord;
@@ -97,7 +98,9 @@ export function TourEditor({
   const initialValues = useMemo(
     () => ({
       ...tour,
-      roomPriceCents: tour.roomPriceCents / 100,
+      roomPrices: Object.fromEntries(
+        ROOM_TYPES.map((type) => [type, tour.roomPrices[type] / 100]),
+      ) as RoomPrices,
       addOns: (tour.addOns ?? []).map((item) => ({
         ...item,
         ticketTypes: item.ticketTypes.map((ticket) => ({
@@ -218,10 +221,17 @@ export function TourEditor({
         priceCents: Math.round(Number(ticket.priceCents) * 100),
       })),
     }));
+    const roomPrices = Object.fromEntries(
+      ROOM_TYPES.map((type) => [
+        type,
+        Math.round(Number(values.roomPrices[type] ?? 0) * 100),
+      ]),
+    ) as RoomPrices;
     const merged: TourRecord = {
       ...tour,
       ...values,
-      roomPriceCents: Math.round(Number(values.roomPriceCents) * 100),
+      roomPriceCents: tour.roomPriceCents,
+      roomPrices,
       addOns,
       pdfFileName,
       galleryImages: galleryImages.join("\n"),
@@ -308,21 +318,14 @@ export function TourEditor({
 
         <EditorSection title="Room pricing">
           <Row gutter={[16, 0]}>
-            <Col xs={24} sm={12} lg={8} xl={4}>
-              <Form.Item
-                name="roomPriceCents"
-                label="Room price (CAD)"
-                rules={[{ required: true, type: "number", min: 0 }]}
-              >
-                <InputNumber
-                  min={0}
-                  precision={2}
-                  step={0.01}
-                  style={{ width: "100%" }}
-                />
-              </Form.Item>
-            </Col>
+            <RoomPriceField type="single" label="1-person room" />
+            <RoomPriceField type="double" label="2-person room" />
+            <RoomPriceField type="triple" label="3-person room" />
+            <RoomPriceField type="quad" label="4-person room" />
           </Row>
+          <Typography.Text type="secondary">
+            Room types priced at CAD 0 are hidden from the booking form.
+          </Typography.Text>
         </EditorSection>
 
         <EditorSection title="Optional activities, meals & service fees">
@@ -751,6 +754,20 @@ function PriceField({ name, label }: { name: keyof TourRecord["fares"]; label: s
     <Col xs={24} sm={12} lg={8} xl={4}>
       <Form.Item name={["fares", name]} label={`${label} price (CAD)`}>
         <Input />
+      </Form.Item>
+    </Col>
+  );
+}
+
+function RoomPriceField({ type, label }: { type: RoomType; label: string }) {
+  return (
+    <Col xs={24} sm={12} lg={6}>
+      <Form.Item
+        name={["roomPrices", type]}
+        label={`${label} price (CAD)`}
+        rules={[{ type: "number", min: 0 }]}
+      >
+        <InputNumber min={0} precision={2} step={0.01} style={{ width: "100%" }} />
       </Form.Item>
     </Col>
   );

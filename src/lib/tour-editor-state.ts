@@ -3,7 +3,7 @@ import { resolveTourDestinationCategoryIds } from "./tour-destination-categories
 import { normalizeRichText } from "./rich-text-content.ts";
 import { isExploreMonthKey } from "./explore-by-month.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
-import { normalizeRoomPriceCents } from "./room-pricing.ts";
+import { normalizeRoomPriceCents, normalizeRoomPrices } from "./room-pricing.ts";
 
 export const TOUR_EDITOR_STORAGE_KEY = "midearth-cms.tour-editor.v1";
 
@@ -136,6 +136,7 @@ export function buildTourEditorStorage(
         image: current.image.startsWith("blob:") ? source.image : current.image,
         essentials: { ...current.essentials },
         fares: { ...current.fares },
+        roomPrices: { ...current.roomPrices },
         addOns: current.addOns?.map((item) => ({ ...item, ticketTypes: item.ticketTypes.map((ticket) => ({ ...ticket })) })),
       };
     }),
@@ -225,6 +226,7 @@ function trimTourRecord(record: TourRecord): TourRecord {
       quad: safeTrim(fares.quad),
     },
     roomPriceCents: normalizeRoomPriceCents(record.roomPriceCents),
+    roomPrices: normalizeRoomPrices(record.roomPrices, record.roomPriceCents),
     addOns: normalizeTourAddOns(record.addOns),
     pdfTitle: safeTrim(record.pdfTitle),
     localizedPdfTitle: safeTrim(record.localizedPdfTitle),
@@ -277,10 +279,18 @@ function isTourRecord(value: unknown): value is TourRecord {
         Number.isInteger(value.displayOrder) &&
         value.displayOrder >= 0)) &&
     isFareFields(value.fares) &&
+    (value.roomPrices === undefined || isRoomPrices(value.roomPrices)) &&
     (value.addOns === undefined || Array.isArray(value.addOns)) &&
     isEssentialFields(value.essentials) &&
     Array.isArray(value.destinationCategoryIds) &&
     value.destinationCategoryIds.every((entry) => typeof entry === "string")
+  );
+}
+
+function isRoomPrices(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  return ["single", "double", "triple", "quad"].every(
+    (field) => typeof value[field] === "number" && Number.isSafeInteger(value[field]) && value[field] >= 0,
   );
 }
 

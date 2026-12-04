@@ -8,6 +8,74 @@ import {
 } from "../src/lib/payment-domain.ts";
 import * as paymentDomain from "../src/lib/payment-domain.ts";
 
+type TourPackagePrice = {
+  adultFareLabel: "Single" | "Double" | "Triple" | "Quad";
+  adultUnitCents: number;
+  adultTotalCents: number;
+  childUnitCents: number;
+  childTotalCents: number;
+  totalCents: number;
+  fareLabel: string;
+};
+
+type CalculateTourPackagePrice = (
+  fares: ReadonlyArray<{ label: string; price: string }>,
+  adults: number,
+  children: number,
+) => TourPackagePrice;
+
+type CalculateTourCheckoutTotal = (
+  fares: ReadonlyArray<{ label: string; price: string }>,
+  adults: number,
+  children: number,
+  roomTotalCents: number,
+  addOnTotalCents: number,
+) => {
+  packagePrice: TourPackagePrice;
+  tourTaxCents: number;
+  roomTotalCents: number;
+  addOnTotalCents: number;
+  totalCents: number;
+};
+
+type TourPackageBreakdown = Array<{
+  kind: "adult" | "child";
+  fareLabel: "Single" | "Double" | "Triple" | "Quad" | "Child";
+  quantity: number;
+  unitCents: number;
+  totalCents: number;
+}>;
+
+type BuildTourPackageBreakdown = (
+  packagePrice: TourPackagePrice,
+  adults: number,
+  children: number,
+) => TourPackageBreakdown;
+
+function getTourPackageCalculator(): CalculateTourPackagePrice | undefined {
+  return (
+    paymentDomain as typeof paymentDomain & {
+      calculateTourPackagePrice?: CalculateTourPackagePrice;
+    }
+  ).calculateTourPackagePrice;
+}
+
+function getTourCheckoutCalculator(): CalculateTourCheckoutTotal | undefined {
+  return (
+    paymentDomain as typeof paymentDomain & {
+      calculateTourCheckoutTotal?: CalculateTourCheckoutTotal;
+    }
+  ).calculateTourCheckoutTotal;
+}
+
+function getTourPackageBreakdownBuilder(): BuildTourPackageBreakdown | undefined {
+  return (
+    paymentDomain as typeof paymentDomain & {
+      buildTourPackageBreakdown?: BuildTourPackageBreakdown;
+    }
+  ).buildTourPackageBreakdown;
+}
+
 test("parses a CAD fare into cents and normalizes its currency", () => {
   assert.equal(getFareAmountInCents("$1,699"), 169900);
   assert.equal(normalizeCurrency("CAD"), "cad");
@@ -16,6 +84,130 @@ test("parses a CAD fare into cents and normalizes its currency", () => {
 test("rejects malformed or non-positive fare values", () => {
   assert.throws(() => getFareAmountInCents("Call for quote"), /valid fare/i);
   assert.throws(() => getFareAmountInCents("$0"), /greater than zero/i);
+});
+
+test("prices adults by the Single, Double, Triple, and Quad party tiers", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
+
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
+
+  const fares = [
+    { label: "Single", price: "$1,200" },
+    { label: "Double", price: "$1,000" },
+    { label: "Triple", price: "$900" },
+    { label: "Quad", price: "$800" },
+    { label: "Child", price: "$500" },
+  ];
+  const cases = [
+    { adults: 1, wantLabel: "Single", wantUnit: 120000, wantTotal: 120000 },
+    { adults: 2, wantLabel: "Double", wantUnit: 100000, wantTotal: 200000 },
+    { adults: 3, wantLabel: "Triple", wantUnit: 90000, wantTotal: 270000 },
+    { adults: 4, wantLabel: "Quad", wantUnit: 80000, wantTotal: 320000 },
+    { adults: 5, wantLabel: "Quad", wantUnit: 80000, wantTotal: 400000 },
+  ] as const;
+
+  for (const testCase of cases) {
+    const result = calculateTourPackagePrice(fares, testCase.adults, 0);
+
+    assert.equal(result.adultFareLabel, testCase.wantLabel);
+    assert.equal(result.adultUnitCents, testCase.wantUnit);
+    assert.equal(result.adultTotalCents, testCase.wantTotal);
+    assert.equal(result.totalCents, testCase.wantTotal);
+  }
+});
+
+test("adds one Child fare for every child in the travel party", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
+
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
+
+  const fares = [
+    { label: "Quad", price: "$800" },
+    { label: "Child", price: "$500" },
+  ];
+
+  assert.deepEqual(calculateTourPackagePrice(fares, 5, 2), {
+    adultFareLabel: "Quad",
+    adultUnitCents: 80000,
+    adultTotalCents: 400000,
+    childUnitCents: 50000,
+    childTotalCents: 100000,
+    totalCents: 500000,
+    fareLabel: "Quad + Child",
+  });
+  assert.throws(
+    () => calculateTourPackagePrice([{ label: "Quad", price: "$800" }], 5, 1),
+    /child.*not configured/i,
+  );
+});
+
+test("builds adult and child rows for the package price breakdown", () => {
+  const buildTourPackageBreakdown = getTourPackageBreakdownBuilder();
+
+  assert.equal(typeof buildTourPackageBreakdown, "function");
+  if (!buildTourPackageBreakdown) return;
+
+  const packagePrice: TourPackagePrice = {
+    adultFareLabel: "Quad",
+    adultUnitCents: 98500,
+    adultTotalCents: 492500,
+    childUnitCents: 50000,
+    childTotalCents: 100000,
+    totalCents: 592500,
+    fareLabel: "Quad + Child",
+  };
+
+  assert.deepEqual(buildTourPackageBreakdown(packagePrice, 5, 2), [
+    {
+      kind: "adult",
+      fareLabel: "Quad",
+      quantity: 5,
+      unitCents: 98500,
+      totalCents: 492500,
+    },
+    {
+      kind: "child",
+      fareLabel: "Child",
+      quantity: 2,
+      unitCents: 50000,
+      totalCents: 100000,
+    },
+  ]);
+  assert.deepEqual(buildTourPackageBreakdown(packagePrice, 5, 0), [
+    {
+      kind: "adult",
+      fareLabel: "Quad",
+      quantity: 5,
+      unitCents: 98500,
+      totalCents: 492500,
+    },
+  ]);
+});
+
+test("taxes the party package before adding room and optional-item totals", () => {
+  const calculateTourCheckoutTotal = getTourCheckoutCalculator();
+
+  assert.equal(typeof calculateTourCheckoutTotal, "function");
+  if (!calculateTourCheckoutTotal) return;
+
+  const result = calculateTourCheckoutTotal(
+    [
+      { label: "Quad", price: "$800" },
+      { label: "Child", price: "$500" },
+    ],
+    5,
+    2,
+    16600,
+    2000,
+  );
+
+  assert.equal(result.packagePrice.totalCents, 500000);
+  assert.equal(result.tourTaxCents, 65000);
+  assert.equal(result.roomTotalCents, 16600);
+  assert.equal(result.addOnTotalCents, 2000);
+  assert.equal(result.totalCents, 583600);
 });
 
 test("adds the configured room price once for every requested room", () => {
