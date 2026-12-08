@@ -7,9 +7,8 @@ import {
 } from "@/lib/tour-departure-availability";
 import {
   getBookingRoomSelections,
-  normalizeRoomPrices,
-  requireAvailableRoomSelections,
 } from "@/lib/room-pricing";
+import { calculateTourPackagePrice } from "@/lib/tour-package-pricing";
 
 export async function POST(request: Request) {
   try {
@@ -24,21 +23,29 @@ export async function POST(request: Request) {
         tour.localizedDepartures ?? [],
       ),
     );
-    const roomSelections = requireAvailableRoomSelections(
-      normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents),
-      getBookingRoomSelections(input),
+    const requestedRoomSelections = getBookingRoomSelections(input);
+    const roomSelectionHidden = tour.hideRoomSelection ?? false;
+    if (roomSelectionHidden && requestedRoomSelections.length > 0) {
+      throw new Error("Room selection is not available for this tour");
+    }
+    const roomSelections = roomSelectionHidden ? undefined : requestedRoomSelections;
+    calculateTourPackagePrice(
+      tour.fares ?? [],
+      input.adults,
+      input.children,
+      roomSelections,
     );
 
     const booking = await createTourBooking({
       ...input,
-      roomSelections,
+      ...(roomSelections === undefined ? {} : { roomSelections }),
       tourTitle: tour.title,
       tourCode: tour.code,
     });
     return Response.json({ bookingId: booking.id, reference: booking.reference });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create tour booking";
-    const status = /required|adult|children|rooms|room type|valid|not found|available departure/i.test(message) ? 400 : 500;
+    const status = /required|adult|children|rooms|room type|valid|not found|available departure|guests assigned|not available|not configured/i.test(message) ? 400 : 500;
     return Response.json({ error: message }, { status });
   }
 }

@@ -1,7 +1,7 @@
 import type { BookingLocale } from "@/lib/payment-domain";
 import type { TourAddOn } from "@/lib/tour-add-ons";
 import type { ExploreMonthKey } from "@/lib/explore-by-month";
-import type { RoomPrices, RoomSelection, RoomType } from "@/lib/room-pricing";
+import type { RoomSelection, RoomType } from "@/lib/room-pricing";
 
 export type ContentStatus = "published" | "draft" | "unpublished";
 
@@ -113,8 +113,7 @@ export type TourRecord = {
   localizedNotIncluded: string;
   essentials: TourEssentialFields;
   fares: TourFareFields;
-  roomPriceCents: number;
-  roomPrices: RoomPrices;
+  hideRoomSelection?: boolean;
   addOns?: TourAddOn[];
   pdfTitle: string;
   localizedPdfTitle: string;

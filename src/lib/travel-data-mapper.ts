@@ -6,7 +6,6 @@ import {
 } from "../data/tours.ts";
 import type { MediaAsset, SiteSettings, TourRecord } from "../types/cms.ts";
 import { resolveTourDestinationCategoryIds } from "./tour-destination-categories.ts";
-import { DEFAULT_ROOM_PRICE_CENTS, normalizeRoomPrices } from "./room-pricing.ts";
 
 const uploadedAt = "2026-07-01T10:00:00Z";
 
@@ -52,8 +51,7 @@ export function mapTravelToursToRecords(): TourRecord[] {
         localizedEscortedCoach: "",
       },
       fares: mapTourFares(tour.fares),
-      roomPriceCents: tour.roomPriceCents ?? DEFAULT_ROOM_PRICE_CENTS,
-      roomPrices: normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents),
+      hideRoomSelection: tour.hideRoomSelection ?? false,
       pdfTitle: "Download PDF for tour details",
       localizedPdfTitle: "",
       pdfFileName: "",

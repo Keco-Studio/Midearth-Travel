@@ -171,6 +171,18 @@
   width: 92px;
 }
 
+.childAgeHint {
+  color: #65736f;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.roomSelectionHint {
+  margin: 4px 0 12px;
+  color: #65736f;
+  font-size: 0.86rem;
+}
+
 @media (max-width: 640px) {
   .roomSelectionRow {
     align-items: flex-start;

@@ -1,9 +1,8 @@
 import type Stripe from "stripe";
 import type { TourAddOnSelection } from "./tour-add-ons";
 import { isRoomType, parseRoomSelections, type RoomSelection, type RoomType } from "./room-pricing.ts";
-export { calculateRoomPriceTotal } from "./room-pricing.ts";
 export {
-  buildTourPackageBreakdown,
+  buildTourPackageBreakdownFromFares,
   calculateTourCheckoutTotal,
   calculateTourPackagePrice,
   type TourPackageBreakdownItem,
