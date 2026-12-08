@@ -13,11 +13,7 @@ import {
 import { loadPublishedTours } from "@/lib/supabase-tours";
 import { loadBookingById } from "@/lib/supabase-bookings";
 import {
-  calculateRoomSelectionsTotal,
   getBookingRoomSelections,
-  getRoomTypeLabel,
-  getRoomTypePriceCents,
-  normalizeRoomPrices,
 } from "@/lib/room-pricing";
 import { calculateTourCheckoutTotal } from "@/lib/tour-package-pricing";
 
@@ -38,17 +34,16 @@ export async function POST(request: Request) {
       return Response.json({ error: "Booking not found" }, { status: 400 });
     }
 
-    const roomPrices = normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents);
-    const roomSelections = getBookingRoomSelections(booking);
-    const roomTotalCents = calculateRoomSelectionsTotal(roomPrices, roomSelections);
+    const storedRoomSelections = getBookingRoomSelections(booking);
+    const roomSelections = tour.hideRoomSelection ? undefined : storedRoomSelections;
     const addOnSelections = validateAddOnSelections(tour.addOns ?? [], input.addOnSelections ?? []);
     const addOnTotal = calculateAddOnTotal(tour.addOns ?? [], addOnSelections);
     const checkoutTotal = calculateTourCheckoutTotal(
       tour.fares ?? [],
       booking.adults ?? Number.NaN,
       booking.children ?? Number.NaN,
-      roomTotalCents,
       addOnTotal,
+      roomSelections,
     );
     const { packagePrice, tourTaxCents, totalCents: totalAmountCents } = checkoutTotal;
     const currency = normalizeCurrency("CAD");
@@ -88,17 +83,6 @@ export async function POST(request: Request) {
             },
           },
         },
-        ...roomSelections.map((selection) => ({
-              quantity: selection.quantity,
-              price_data: {
-                currency,
-                unit_amount: getRoomTypePriceCents(roomPrices, selection.roomType),
-                product_data: {
-                  name: `${tour.title} — ${getRoomTypeLabel(selection.roomType, "en")}`,
-                  description: `Room charge for ${tour.title}`,
-                },
-              },
-            })),
         ...addOnSelections.map((selection) => {
           const item = tour.addOns!.find((candidate) => candidate.id === selection.addOnId)!;
           const ticket = item.ticketTypes.find((candidate) => candidate.id === selection.ticketTypeId)!;
@@ -118,8 +102,7 @@ export async function POST(request: Request) {
         addOnTotalCents: String(addOnTotal),
         roomCount: String(booking?.rooms ?? 0),
         roomType: booking.roomType ?? "",
-        roomSelections: JSON.stringify(roomSelections),
-        roomTotalCents: String(roomTotalCents),
+        roomSelections: JSON.stringify(roomSelections ?? []),
       },
       success_url: returnUrls.successUrl,
       cancel_url: returnUrls.cancelUrl,
@@ -129,7 +112,7 @@ export async function POST(request: Request) {
     return Response.json({ url: session.url, paymentId });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to start checkout";
-    const status = /required|valid|not found|room type|only CAD|adult|children/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
+    const status = /required|valid|not found|room type|only CAD|adult|children|guests assigned/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
     console.error("Checkout session creation failed", error);
     return Response.json({ error: status === 500 ? "Unable to start checkout" : message }, { status });
   }

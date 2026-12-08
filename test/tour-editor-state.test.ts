@@ -48,6 +48,23 @@ test("validates and trims editable tour fields", () => {
   }
 });
 
+test("drops legacy room prices while preserving the room-selection switch", () => {
+  const record = mapTravelToursToRecords()[0];
+  const validation = validateTourEditorRecord({
+    ...record,
+    hideRoomSelection: true,
+    roomPriceCents: 6600,
+    roomPrices: { single: 0, double: 6600, triple: 0, quad: 0 },
+  } as typeof record & { roomPriceCents: number; roomPrices: object });
+
+  assert.equal(validation.ok, true);
+  if (validation.ok) {
+    assert.equal(validation.value.hideRoomSelection, true);
+    assert.equal("roomPriceCents" in validation.value, false);
+    assert.equal("roomPrices" in validation.value, false);
+  }
+});
+
 test("allows a blank region when the tour has a destination category", () => {
   const record = mapTravelToursToRecords()[0];
 

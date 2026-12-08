@@ -22,35 +22,27 @@ type CalculateTourPackagePrice = (
   fares: ReadonlyArray<{ label: string; price: string }>,
   adults: number,
   children: number,
+  roomSelections?: ReadonlyArray<{
+    roomType: "single" | "double" | "triple" | "quad";
+    quantity: number;
+  }>,
 ) => TourPackagePrice;
 
 type CalculateTourCheckoutTotal = (
   fares: ReadonlyArray<{ label: string; price: string }>,
   adults: number,
   children: number,
-  roomTotalCents: number,
   addOnTotalCents: number,
+  roomSelections?: ReadonlyArray<{
+    roomType: "single" | "double" | "triple" | "quad";
+    quantity: number;
+  }>,
 ) => {
   packagePrice: TourPackagePrice;
   tourTaxCents: number;
-  roomTotalCents: number;
   addOnTotalCents: number;
   totalCents: number;
 };
-
-type TourPackageBreakdown = Array<{
-  kind: "adult" | "child";
-  fareLabel: "Single" | "Double" | "Triple" | "Quad" | "Child";
-  quantity: number;
-  unitCents: number;
-  totalCents: number;
-}>;
-
-type BuildTourPackageBreakdown = (
-  packagePrice: TourPackagePrice,
-  adults: number,
-  children: number,
-) => TourPackageBreakdown;
 
 function getTourPackageCalculator(): CalculateTourPackagePrice | undefined {
   return (
@@ -66,14 +58,6 @@ function getTourCheckoutCalculator(): CalculateTourCheckoutTotal | undefined {
       calculateTourCheckoutTotal?: CalculateTourCheckoutTotal;
     }
   ).calculateTourCheckoutTotal;
-}
-
-function getTourPackageBreakdownBuilder(): BuildTourPackageBreakdown | undefined {
-  return (
-    paymentDomain as typeof paymentDomain & {
-      buildTourPackageBreakdown?: BuildTourPackageBreakdown;
-    }
-  ).buildTourPackageBreakdown;
 }
 
 test("parses a CAD fare into cents and normalizes its currency", () => {
@@ -143,50 +127,85 @@ test("adds one Child fare for every child in the travel party", () => {
   );
 });
 
-test("builds adult and child rows for the package price breakdown", () => {
-  const buildTourPackageBreakdown = getTourPackageBreakdownBuilder();
+test("uses total travellers for the direct-pricing tier when room selection is hidden", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
 
-  assert.equal(typeof buildTourPackageBreakdown, "function");
-  if (!buildTourPackageBreakdown) return;
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
 
-  const packagePrice: TourPackagePrice = {
-    adultFareLabel: "Quad",
-    adultUnitCents: 98500,
-    adultTotalCents: 492500,
-    childUnitCents: 50000,
-    childTotalCents: 100000,
-    totalCents: 592500,
-    fareLabel: "Quad + Child",
-  };
+  const result = calculateTourPackagePrice([
+    { label: "Triple", price: "$900" },
+    { label: "Quad", price: "$800" },
+    { label: "Child", price: "$500" },
+  ], 3, 1);
 
-  assert.deepEqual(buildTourPackageBreakdown(packagePrice, 5, 2), [
-    {
-      kind: "adult",
-      fareLabel: "Quad",
-      quantity: 5,
-      unitCents: 98500,
-      totalCents: 492500,
-    },
-    {
-      kind: "child",
-      fareLabel: "Child",
-      quantity: 2,
-      unitCents: 50000,
-      totalCents: 100000,
-    },
-  ]);
-  assert.deepEqual(buildTourPackageBreakdown(packagePrice, 5, 0), [
-    {
-      kind: "adult",
-      fareLabel: "Quad",
-      quantity: 5,
-      unitCents: 98500,
-      totalCents: 492500,
-    },
-  ]);
+  assert.equal(result.adultFareLabel, "Quad");
+  assert.equal(result.adultTotalCents, 240000);
+  assert.equal(result.childTotalCents, 50000);
+  assert.equal(result.totalCents, 290000);
 });
 
-test("taxes the party package before adding room and optional-item totals", () => {
+test("prices a selected room by its adult fare while children always use Child", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
+
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
+
+  const result = calculateTourPackagePrice([
+    { label: "Single", price: "$1,200" },
+    { label: "Triple", price: "$900" },
+    { label: "Quad", price: "$800" },
+    { label: "Child", price: "$500" },
+  ], 3, 1, [{ roomType: "quad", quantity: 1 }]);
+
+  assert.equal(result.adultFareLabel, "Quad");
+  assert.equal(result.adultTotalCents, 240000);
+  assert.equal(result.childTotalCents, 50000);
+  assert.equal(result.totalCents, 290000);
+});
+
+test("assigns children to the highest-occupancy selected room first", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
+
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
+
+  const result = calculateTourPackagePrice([
+    { label: "Single", price: "$1,200" },
+    { label: "Triple", price: "$900" },
+    { label: "Child", price: "$500" },
+  ], 3, 1, [
+    { roomType: "single", quantity: 1 },
+    { roomType: "triple", quantity: 1 },
+  ]);
+
+  assert.equal(result.adultTotalCents, 300000);
+  assert.equal(result.childTotalCents, 50000);
+  assert.equal(result.totalCents, 350000);
+});
+
+test("requires selected room capacity to equal the travel party", () => {
+  const calculateTourPackagePrice = getTourPackageCalculator();
+
+  assert.equal(typeof calculateTourPackagePrice, "function");
+  if (!calculateTourPackagePrice) return;
+
+  const fares = [
+    { label: "Double", price: "$1,000" },
+    { label: "Quad", price: "$800" },
+    { label: "Child", price: "$500" },
+  ];
+  assert.throws(
+    () => calculateTourPackagePrice(fares, 4, 0, [{ roomType: "double", quantity: 1 }]),
+    /2 of 4 guests assigned.*2 more guests/i,
+  );
+  assert.throws(
+    () => calculateTourPackagePrice(fares, 2, 0, [{ roomType: "quad", quantity: 1 }]),
+    /4 of 2 guests assigned.*remove 2 guests/i,
+  );
+});
+
+test("taxes the room-based package without adding a separate room price", () => {
   const calculateTourCheckoutTotal = getTourCheckoutCalculator();
 
   assert.equal(typeof calculateTourCheckoutTotal, "function");
@@ -197,32 +216,16 @@ test("taxes the party package before adding room and optional-item totals", () =
       { label: "Quad", price: "$800" },
       { label: "Child", price: "$500" },
     ],
-    5,
-    2,
-    16600,
+    3,
+    1,
     2000,
+    [{ roomType: "quad", quantity: 1 }],
   );
 
-  assert.equal(result.packagePrice.totalCents, 500000);
-  assert.equal(result.tourTaxCents, 65000);
-  assert.equal(result.roomTotalCents, 16600);
+  assert.equal(result.packagePrice.totalCents, 290000);
+  assert.equal(result.tourTaxCents, 37700);
   assert.equal(result.addOnTotalCents, 2000);
-  assert.equal(result.totalCents, 583600);
-});
-
-test("adds the configured room price once for every requested room", () => {
-  const calculateRoomPriceTotal = (
-    paymentDomain as typeof paymentDomain & {
-      calculateRoomPriceTotal?: (roomPriceCents: number, rooms?: number) => number;
-    }
-  ).calculateRoomPriceTotal;
-
-  assert.equal(typeof calculateRoomPriceTotal, "function");
-  if (!calculateRoomPriceTotal) return;
-
-  assert.equal(calculateRoomPriceTotal(6600, 2), 13200);
-  assert.equal(calculateRoomPriceTotal(6600, undefined), 0);
-  assert.throws(() => calculateRoomPriceTotal(6600, 1.5), /rooms/i);
+  assert.equal(result.totalCents, 329700);
 });
 
 test("maps Stripe Checkout outcomes to internal payment states", () => {

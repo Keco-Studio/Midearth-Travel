@@ -14,6 +14,27 @@ export type TourBookingFormValues = {
   notes: string;
 };
 
+export function getTourBookingReviewGate(input: {
+  departureIsBookable: boolean;
+  checkoutAvailable: boolean;
+  roomChoicesAvailable: boolean;
+  roomAssignmentMessage: string | null;
+}): { canContinue: boolean; submissionError: string | null } {
+  if (!input.departureIsBookable) {
+    return { canContinue: false, submissionError: null };
+  }
+  if (input.roomChoicesAvailable && input.roomAssignmentMessage) {
+    return {
+      canContinue: true,
+      submissionError: input.roomAssignmentMessage,
+    };
+  }
+  return {
+    canContinue: input.checkoutAvailable,
+    submissionError: null,
+  };
+}
+
 export function buildTourBookingRequest(
   form: TourBookingFormValues,
   tourSlug: string,

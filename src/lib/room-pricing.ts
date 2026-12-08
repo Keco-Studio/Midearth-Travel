@@ -1,17 +1,13 @@
-export const DEFAULT_ROOM_PRICE_CENTS = 6600;
-
 export const ROOM_TYPES = ["single", "double", "triple", "quad"] as const;
 
 export type RoomType = (typeof ROOM_TYPES)[number];
-
-export type RoomPrices = Record<RoomType, number>;
 
 export type RoomSelection = {
   roomType: RoomType;
   quantity: number;
 };
 
-const roomOccupancy: Record<RoomType, number> = {
+export const ROOM_OCCUPANCY: Record<RoomType, number> = {
   single: 1,
   double: 2,
   triple: 3,
@@ -22,52 +18,39 @@ export function isRoomType(value: unknown): value is RoomType {
   return typeof value === "string" && ROOM_TYPES.includes(value as RoomType);
 }
 
-export function normalizeRoomPrices(
-  value: unknown,
-  legacyRoomPriceCents = DEFAULT_ROOM_PRICE_CENTS,
-): RoomPrices {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return {
-      single: 0,
-      double: normalizeRoomPriceCents(legacyRoomPriceCents),
-      triple: 0,
-      quad: 0,
-    };
-  }
-
-  const prices = value as Partial<Record<RoomType, unknown>>;
-  return Object.fromEntries(
-    ROOM_TYPES.map((type) => {
-      const price = prices[type];
-      return [type, typeof price === "number" && Number.isSafeInteger(price) && price >= 0 ? price : 0];
-    }),
-  ) as RoomPrices;
-}
-
-export function getAvailableRoomTypes(prices: RoomPrices, locale: "en" | "zh") {
-  return ROOM_TYPES.flatMap((type) => {
-    const priceCents = prices[type];
-    if (priceCents <= 0) return [];
-    const occupancy = roomOccupancy[type];
-    return [{
-      type,
-      label: getRoomTypeLabel(type, locale),
-      occupancy,
-      priceCents,
-    }];
-  });
-}
-
 export function getRoomTypeLabel(type: RoomType, locale: "en" | "zh"): string {
-  const occupancy = roomOccupancy[type];
+  const occupancy = ROOM_OCCUPANCY[type];
   return locale === "zh" ? `${occupancy}人间` : `${occupancy}-person room`;
 }
 
-export function getRoomTypePriceCents(prices: RoomPrices, value: unknown): number {
-  if (!isRoomType(value) || prices[value] <= 0) {
-    throw new Error("The selected room type is not available");
+export function getRoomOccupancy(type: RoomType): number {
+  return ROOM_OCCUPANCY[type];
+}
+
+export function getAssignedGuestCount(selections: readonly RoomSelection[]): number {
+  return parseRoomSelections(selections).reduce(
+    (total, selection) => total + ROOM_OCCUPANCY[selection.roomType] * selection.quantity,
+    0,
+  );
+}
+
+export function getRoomAssignmentMessage(
+  assignedGuests: number,
+  totalGuests: number,
+  locale: "en" | "zh",
+): string | null {
+  if (assignedGuests === totalGuests) return null;
+
+  const difference = Math.abs(totalGuests - assignedGuests);
+  if (locale === "zh") {
+    return assignedGuests < totalGuests
+      ? `已安排 ${assignedGuests}/${totalGuests} 位旅客，请再安排 ${difference} 位。`
+      : `已安排 ${assignedGuests}/${totalGuests} 位旅客，请减少 ${difference} 位。`;
   }
-  return prices[value];
+
+  return assignedGuests < totalGuests
+    ? `${assignedGuests} of ${totalGuests} guests assigned. Please assign ${difference} more ${difference === 1 ? "guest" : "guests"}.`
+    : `${assignedGuests} of ${totalGuests} guests assigned. Please remove ${difference} ${difference === 1 ? "guest" : "guests"}.`;
 }
 
 export function parseRoomSelections(value: unknown): RoomSelection[] {
@@ -96,25 +79,6 @@ export function parseRoomSelections(value: unknown): RoomSelection[] {
   });
 }
 
-export function requireAvailableRoomSelections(
-  prices: RoomPrices,
-  value: unknown,
-): RoomSelection[] {
-  const hasAvailableRooms = ROOM_TYPES.some((type) => prices[type] > 0);
-  if (!hasAvailableRooms) {
-    if (value === undefined || (Array.isArray(value) && value.length === 0)) return [];
-    throw new Error("The selected room type is not available");
-  }
-
-  if (value === undefined) throw new Error("At least one room is required");
-  const selections = parseRoomSelections(value);
-  if (selections.length === 0) throw new Error("At least one room is required");
-  for (const selection of selections) {
-    getRoomTypePriceCents(prices, selection.roomType);
-  }
-  return selections;
-}
-
 export function getBookingRoomSelections(input: {
   roomSelections?: RoomSelection[];
   roomType?: RoomType;
@@ -130,56 +94,4 @@ export function getBookingRoomSelections(input: {
     return parseRoomSelections([{ roomType: "double", quantity: input.rooms }]);
   }
   return [];
-}
-
-export function calculateRoomSelectionsTotal(
-  prices: RoomPrices,
-  selections: RoomSelection[],
-): number {
-  return parseRoomSelections(selections).reduce(
-    (total, selection) => total + getRoomTypePriceCents(prices, selection.roomType) * selection.quantity,
-    0,
-  );
-}
-
-export function requireAvailableRoomSelection(
-  prices: RoomPrices,
-  selection: { roomType?: unknown; rooms?: number },
-): number | undefined {
-  const hasAvailableRooms = ROOM_TYPES.some((type) => prices[type] > 0);
-  if (!hasAvailableRooms) {
-    if (selection.roomType !== undefined || selection.rooms !== undefined) {
-      throw new Error("The selected room type is not available");
-    }
-    return undefined;
-  }
-
-  if (selection.roomType === undefined || selection.rooms === undefined) {
-    throw new Error("Room type and room count are required");
-  }
-  if (!Number.isInteger(selection.rooms) || selection.rooms < 1) {
-    throw new Error("Rooms must be a positive whole number");
-  }
-  return getRoomTypePriceCents(prices, selection.roomType);
-}
-
-export function normalizeRoomPriceCents(value: unknown): number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
-    ? value
-    : DEFAULT_ROOM_PRICE_CENTS;
-}
-
-export function calculateRoomPriceTotal(
-  roomPriceCents: number,
-  rooms?: number,
-): number {
-  if (!Number.isSafeInteger(roomPriceCents) || roomPriceCents < 0) {
-    throw new Error("Room price must be a non-negative whole number of cents");
-  }
-  if (rooms === undefined) return 0;
-  if (!Number.isInteger(rooms) || rooms < 1) {
-    throw new Error("Rooms must be a positive whole number");
-  }
-
-  return roomPriceCents * rooms;
 }

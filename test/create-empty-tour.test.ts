@@ -17,12 +17,9 @@ test("starts a new tour outside Explore by Month", () => {
   assert.equal(tour.travelNewsPackage, false);
 });
 
-test("starts new tours with the configured CAD 66 room price", () => {
-  assert.equal(createEmptyTourRecord().roomPriceCents, 6600);
-  assert.deepEqual(createEmptyTourRecord().roomPrices, {
-    single: 0,
-    double: 6600,
-    triple: 0,
-    quad: 0,
-  });
+test("starts new tours with room selection visible and no legacy room price", () => {
+  const tour = createEmptyTourRecord();
+  assert.equal(tour.hideRoomSelection, false);
+  assert.equal("roomPriceCents" in tour, false);
+  assert.equal("roomPrices" in tour, false);
 });

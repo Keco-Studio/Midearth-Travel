@@ -57,7 +57,9 @@ test("maps source tour content into editable CMS fields", () => {
     triple: "$759",
     quad: "$639",
   });
-  assert.equal(record.roomPriceCents, 6600);
+  assert.equal(record.hideRoomSelection, false);
+  assert.equal("roomPriceCents" in record, false);
+  assert.equal("roomPrices" in record, false);
   assert.equal(record.specialOffer, true);
   assert.equal(record.specialDeals, true);
   assert.equal(record.vacationPackage, false);

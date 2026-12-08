@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import postcss, { type Rule } from "postcss";
 import * as paymentDomain from "../src/lib/payment-domain.ts";
+import * as tourBookingRequest from "../src/lib/tour-booking-request.ts";
 import { buildTourBookingRequest } from "../src/lib/tour-booking-request.ts";
 
 type TourBookingValidator = (value: unknown) => {
@@ -287,7 +288,7 @@ test("routes Stripe checkout through the payment result flow", () => {
   assert.match(route, /cancel_url:\s*returnUrls\.cancelUrl/);
 });
 
-test("shows the per-room price and includes requested rooms in the checkout total", () => {
+test("uses Pricing fares without adding a separate room price", () => {
   const component = readFileSync(
     new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
     "utf8",
@@ -297,10 +298,99 @@ test("shows the per-room price and includes requested rooms in the checkout tota
     "utf8",
   );
 
-  assert.match(component, /roomTotalCents/);
-  assert.match(component, /Room price/);
+  assert.match(component, /getAvailableRoomTypesFromFares/);
+  assert.doesNotMatch(component, /roomTotalCents/);
+  assert.doesNotMatch(component, /Room price/);
   assert.match(route, /loadBookingById/);
-  assert.match(route, /calculateRoomSelectionsTotal/);
+  assert.doesNotMatch(route, /calculateRoomSelectionsTotal/);
+});
+
+test("shows the child age hint and defers room assignment errors until submit", () => {
+  const component = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(component, /12 years old and under/);
+  assert.match(component, /12岁及以下/);
+  assert.match(component, /hideRoomSelection/);
+  assert.doesNotMatch(component, /styles\.roomAssignmentError/);
+});
+
+test("allows a review attempt for a room mismatch but blocks matched rooms without pricing", () => {
+  const getTourBookingReviewGate = (
+    tourBookingRequest as typeof tourBookingRequest & {
+      getTourBookingReviewGate?: (input: {
+        departureIsBookable: boolean;
+        checkoutAvailable: boolean;
+        roomChoicesAvailable: boolean;
+        roomAssignmentMessage: string | null;
+      }) => { canContinue: boolean; submissionError: string | null };
+    }
+  ).getTourBookingReviewGate;
+
+  assert.equal(typeof getTourBookingReviewGate, "function");
+  if (!getTourBookingReviewGate) return;
+
+  assert.deepEqual(
+    getTourBookingReviewGate({
+      departureIsBookable: true,
+      checkoutAvailable: false,
+      roomChoicesAvailable: true,
+      roomAssignmentMessage: "2 of 4 guests assigned. Please assign 2 more guests.",
+    }),
+    {
+      canContinue: true,
+      submissionError: "2 of 4 guests assigned. Please assign 2 more guests.",
+    },
+  );
+  assert.deepEqual(
+    getTourBookingReviewGate({
+      departureIsBookable: true,
+      checkoutAvailable: false,
+      roomChoicesAvailable: true,
+      roomAssignmentMessage: null,
+    }),
+    { canContinue: false, submissionError: null },
+  );
+  assert.deepEqual(
+    getTourBookingReviewGate({
+      departureIsBookable: true,
+      checkoutAvailable: true,
+      roomChoicesAvailable: true,
+      roomAssignmentMessage: null,
+    }),
+    { canContinue: true, submissionError: null },
+  );
+  assert.deepEqual(
+    getTourBookingReviewGate({
+      departureIsBookable: false,
+      checkoutAvailable: true,
+      roomChoicesAvailable: true,
+      roomAssignmentMessage: "room mismatch",
+    }),
+    { canContinue: false, submissionError: null },
+  );
+  assert.deepEqual(
+    getTourBookingReviewGate({
+      departureIsBookable: true,
+      checkoutAvailable: false,
+      roomChoicesAvailable: false,
+      roomAssignmentMessage: "0 of 2 guests assigned. Please assign 2 more guests.",
+    }),
+    { canContinue: false, submissionError: null },
+  );
+});
+
+test("keeps room subtotals out of the room selection rows", () => {
+  const component = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.doesNotMatch(component, /roomSubtotals/);
+  assert.doesNotMatch(component, /Room subtotal/);
+  assert.doesNotMatch(component, /房型小计/);
 });
 
 test("keeps the Rooms field compact without a per-room helper line", () => {
@@ -328,6 +418,6 @@ test("shows an independent quantity for every configured room type", () => {
 
   assert.match(component, /getAvailableRoomTypes/);
   assert.match(component, /roomQuantities/);
-  assert.match(bookingRoute, /requireAvailableRoomSelections/);
-  assert.match(checkoutRoute, /roomSelections\.map/);
+  assert.match(bookingRoute, /calculateTourPackagePrice/);
+  assert.match(checkoutRoute, /calculateTourCheckoutTotal[\s\S]*roomSelections/);
 });

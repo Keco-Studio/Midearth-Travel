@@ -26,21 +26,22 @@ import {
 import {
   buildBookingInquiryRequest,
   buildTourBookingRequest,
+  getTourBookingReviewGate,
   type TourBookingFormValues,
 } from "@/lib/tour-booking-request";
 import styles from "./tour-booking-page.module.css";
 import { calculateAddOnTotal, defaultAddOnSelections, getTourAddOnDescription, type TourAddOnSelection } from "@/lib/tour-add-ons";
 import { formatCadCents } from "@/lib/cad-price";
 import {
-  calculateRoomSelectionsTotal,
-  getAvailableRoomTypes,
-  normalizeRoomPrices,
+  getAssignedGuestCount,
+  getRoomAssignmentMessage,
   type RoomSelection,
   type RoomType,
 } from "@/lib/room-pricing";
 import {
-  buildTourPackageBreakdown,
+  buildTourPackageBreakdownFromFares,
   calculateTourCheckoutTotal,
+  getAvailableRoomTypesFromFares,
 } from "@/lib/tour-package-pricing";
 
 type BookingForm = TourBookingFormValues;
@@ -92,45 +93,46 @@ export function TourBookingPage({
   );
   const addOns = tour.addOns ?? [];
   const addOnTotal = calculateAddOnTotal(addOns, addOnSelections);
-  const roomPrices = normalizeRoomPrices(tour.roomPrices, tour.roomPriceCents);
-  const availableRoomTypes = getAvailableRoomTypes(roomPrices, lang);
+  const roomSelectionHidden = tour.hideRoomSelection ?? false;
+  const availableRoomTypes = roomSelectionHidden
+    ? []
+    : getAvailableRoomTypesFromFares(tour.fares ?? [], lang);
   const roomSelections: RoomSelection[] = availableRoomTypes.flatMap((room) => {
     const quantity = Number(roomQuantities[room.type] ?? 0);
     return Number.isInteger(quantity) && quantity > 0
       ? [{ roomType: room.type, quantity }]
       : [];
   });
-  const roomSelectionIsValid = availableRoomTypes.length === 0
-    || (
-      roomSelections.length > 0
-      && availableRoomTypes.every((room) => {
-        const quantity = Number(roomQuantities[room.type] ?? 0);
-        return Number.isInteger(quantity) && quantity >= 0;
-      })
-    );
-  const roomTotalCents = calculateRoomSelectionsTotal(roomPrices, roomSelections);
+  const totalGuests = (Number(form.adults) || 0) + (Number(form.children) || 0);
+  const assignedGuests = getAssignedGuestCount(roomSelections);
+  const roomSelectionIsValid = roomSelectionHidden || (
+    roomSelections.length > 0
+    && assignedGuests === totalGuests
+    && availableRoomTypes.every((room) => {
+      const quantity = Number(roomQuantities[room.type] ?? 0);
+      return Number.isInteger(quantity) && quantity >= 0;
+    })
+  );
   const checkoutTotal = (() => {
     try {
       return calculateTourCheckoutTotal(
         tour.fares ?? [],
         Number(form.adults),
         Number(form.children),
-        roomTotalCents,
         addOnTotal,
+        roomSelectionHidden ? undefined : roomSelections,
       );
     } catch {
       return null;
     }
   })();
-  const canContinue = departureIsBookable
-    && roomSelectionIsValid
-    && checkoutTotal !== null;
   const tourTaxCents = checkoutTotal?.tourTaxCents ?? 0;
   const packageBreakdown = checkoutTotal
-    ? buildTourPackageBreakdown(
-        checkoutTotal.packagePrice,
+    ? buildTourPackageBreakdownFromFares(
+        tour.fares ?? [],
         Number(form.adults),
         Number(form.children),
+        roomSelectionHidden ? undefined : roomSelections,
       )
     : [];
   const totalPrice = formatCadCents(checkoutTotal?.totalCents ?? 0);
@@ -144,15 +146,13 @@ export function TourBookingPage({
     phone: getLocalizedContent(content, "phone", lang, "Contact phone number"),
     adults: getLocalizedContent(content, "adults", lang, "Adults"),
     children: getLocalizedContent(content, "children", lang, "Children"),
+    childAgeHint: lang === "zh" ? "12岁及以下" : "12 years old and under",
     rooms: getLocalizedContent(content, "rooms", lang, "Rooms"),
     roomType: lang === "zh" ? "房型" : "Room type",
     selectRoomType: lang === "zh" ? "请选择房型" : "Select a room type",
-    roomPrice: getLocalizedContent(
-      content,
-      "roomPrice",
-      lang,
-      lang === "zh" ? "房间价格" : "Room price",
-    ),
+    roomSelectionHint: lang === "zh"
+      ? "建议按标准满住计价，所选房间的合计入住人数须等于出行人数。"
+      : "Pricing assumes standard full occupancy. Selected room capacity must equal the travel party.",
     notes: getLocalizedContent(
       content,
       "notes",
@@ -232,6 +232,17 @@ export function TourBookingPage({
     backToTour: getLocalizedContent(content, "backToTour", lang, "Back to tour details"),
   };
 
+  const roomAssignmentMessage = roomSelectionHidden
+    ? null
+    : getRoomAssignmentMessage(assignedGuests, totalGuests, lang);
+  const reviewGate = getTourBookingReviewGate({
+    departureIsBookable,
+    checkoutAvailable: checkoutTotal !== null,
+    roomChoicesAvailable: availableRoomTypes.length > 0,
+    roomAssignmentMessage,
+  });
+  const canContinue = reviewGate.canContinue;
+
   const partySummary = useMemo(() => {
     const adults = Number(form.adults) || 0;
     const children = Number(form.children) || 0;
@@ -241,12 +252,29 @@ export function TourBookingPage({
   }, [form.adults, form.children, lang]);
 
   function updateForm(field: keyof BookingForm, value: string) {
+    if (field === "adults" || field === "children") setError(null);
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function updateRoomQuantity(roomType: RoomType, value: string) {
+    setError(null);
+    setRoomQuantities((current) => ({
+      ...current,
+      [roomType]: value,
+    }));
   }
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canContinue) return;
+    if (reviewGate.submissionError) {
+      setError(reviewGate.submissionError);
+      return;
+    }
+    if (!checkoutTotal) {
+      setError(text.noPrice);
+      return;
+    }
     setError(null);
     setSaving(true);
     try {
@@ -403,19 +431,22 @@ export function TourBookingPage({
                       <input id="adults" className={styles.input} type="number" min="1" required value={form.adults} onChange={(event) => updateForm("adults", event.target.value)} />
                     </div>
                     <div className={styles.field}>
-                      <label htmlFor="children">{text.children}</label>
+                      <label htmlFor="children">
+                        {text.children} <small className={styles.childAgeHint}>({text.childAgeHint})</small>
+                      </label>
                       <input id="children" className={styles.input} type="number" min="0" required value={form.children} onChange={(event) => updateForm("children", event.target.value)} />
                     </div>
                   </div>
-                  {availableRoomTypes.length > 0 ? (
+                  {!roomSelectionHidden && availableRoomTypes.length > 0 ? (
                     <div className={styles.roomSelectionField}>
                       <span className={styles.roomSelectionTitle}>{text.roomType}</span>
+                      <p className={styles.roomSelectionHint}>{text.roomSelectionHint}</p>
                       <div className={styles.roomSelectionList}>
                         {availableRoomTypes.map((room) => (
                           <label className={styles.roomSelectionRow} key={room.type} htmlFor={`room-${room.type}`}>
                             <span className={styles.roomSelectionLabel}>
                               <strong>{room.label}</strong>
-                              <span>{formatCadCents(room.priceCents)}</span>
+                              <span>{formatCadCents(room.priceCents)} / {lang === "zh" ? "人" : "guest"}</span>
                             </span>
                             <span className={styles.roomSelectionQuantity}>
                               <span>{text.rooms}</span>
@@ -426,10 +457,10 @@ export function TourBookingPage({
                                 min="0"
                                 step="1"
                                 value={roomQuantities[room.type] ?? "0"}
-                                onChange={(event) => setRoomQuantities((current) => ({
-                                  ...current,
-                                  [room.type]: event.target.value,
-                                }))}
+                                onChange={(event) => updateRoomQuantity(
+                                  room.type,
+                                  event.target.value,
+                                )}
                               />
                             </span>
                           </label>
@@ -453,7 +484,11 @@ export function TourBookingPage({
                     </button>
                   </div>
                 </form>
-                {!checkoutTotal ? <p className={styles.error}>{text.noPrice}</p> : null}
+                {!checkoutTotal && (
+                  roomSelectionHidden
+                  || availableRoomTypes.length === 0
+                  || roomSelectionIsValid
+                ) ? <p className={styles.error}>{text.noPrice}</p> : null}
               </>
             ) : step === "review" ? (
               <>
@@ -466,25 +501,21 @@ export function TourBookingPage({
                   <div className={styles.reviewRow}><dt>{text.departure}</dt><dd>{form.departureDate}</dd></div>
                   <div className={styles.reviewRow}><dt>{text.party}</dt><dd>{partySummary}</dd></div>
                   {packageBreakdown.map((item) => (
-                    <div className={styles.reviewRow} key={item.kind}>
+                    <div className={styles.reviewRow} key={`${item.kind}-${item.roomType ?? "direct"}`}>
                       <dt>
                         {item.kind === "adult"
                           ? lang === "zh"
-                            ? `成人套餐（${item.fareLabel}）`
-                            : `Adult package (${item.fareLabel})`
+                            ? `成人团费（${item.fareLabel}）`
+                            : `Adult tour fare (${item.fareLabel})`
                           : lang === "zh"
-                            ? "儿童套餐"
-                            : "Child package"}
+                            ? `儿童团费${item.roomType ? `（${availableRoomTypes.find((room) => room.type === item.roomType)?.label ?? item.roomType}）` : ""}`
+                            : `Child tour fare${item.roomType ? ` (${availableRoomTypes.find((room) => room.type === item.roomType)?.label ?? item.roomType})` : ""}`}
                       </dt>
                       <dd>
                         {item.quantity} × {formatCadCents(item.unitCents)} = {formatCadCents(item.totalCents)}
                       </dd>
                     </div>
                   ))}
-                  {roomSelections.map((selection) => {
-                    const room = availableRoomTypes.find((candidate) => candidate.type === selection.roomType)!;
-                    return <div className={styles.reviewRow} key={selection.roomType}><dt>{room.label}</dt><dd>{selection.quantity} × {formatCadCents(room.priceCents)}</dd></div>;
-                  })}
                   <div className={styles.reviewRow}><dt>{text.email}</dt><dd>{form.customerEmail}</dd></div>
                 </dl>
                 <div className={styles.totalRow}>
@@ -492,7 +523,6 @@ export function TourBookingPage({
                   <span className={styles.totalAmount}>{checkoutTotal ? formatCadCents(checkoutTotal.packagePrice.totalCents) : ""}</span>
                 </div>
                 <div className={styles.taxRow}><span>Tax on tour fare (13%)</span><span>{formatCadCents(tourTaxCents)}</span></div>
-                {roomTotalCents > 0 ? <div className={styles.taxRow}><span>{text.roomPrice}</span><span>{formatCadCents(roomTotalCents)}</span></div> : null}
                 </div>
                 {addOns.length > 0 ? <section className={styles.addOnSection} aria-labelledby="add-ons-title">
                   <h2 id="add-ons-title" className={styles.addOnTitle}>Optional Activities, Meals &amp; Service Fee</h2>

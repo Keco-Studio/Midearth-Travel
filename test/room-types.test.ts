@@ -1,109 +1,95 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  calculateRoomSelectionsTotal,
+  getAssignedGuestCount,
   getBookingRoomSelections,
-  getAvailableRoomTypes,
-  getRoomTypePriceCents,
-  normalizeRoomPrices,
-  requireAvailableRoomSelection,
-  requireAvailableRoomSelections,
+  parseRoomSelections,
 } from "../src/lib/room-pricing.ts";
+import * as roomPricing from "../src/lib/room-pricing.ts";
+import * as packagePricing from "../src/lib/tour-package-pricing.ts";
 
-test("migrates the legacy room price to a two-person room", () => {
-  assert.deepEqual(normalizeRoomPrices(undefined, 6600), {
-    single: 0,
-    double: 6600,
-    triple: 0,
-    quad: 0,
-  });
-});
+test("builds available room choices from Pricing fares", () => {
+  const getAvailableRoomTypesFromFares = (
+    packagePricing as typeof packagePricing & {
+      getAvailableRoomTypesFromFares?: (
+        fares: ReadonlyArray<{ label: string; price: string }>,
+        locale: "en" | "zh",
+      ) => Array<{ type: string; occupancy: number; priceCents: number }>;
+    }
+  ).getAvailableRoomTypesFromFares;
 
-test("only exposes room types with a positive configured price", () => {
-  const prices = normalizeRoomPrices({
-    single: 9900,
-    double: 0,
-    triple: 12900,
-    quad: 0,
-  });
+  assert.equal(typeof getAvailableRoomTypesFromFares, "function");
+  if (!getAvailableRoomTypesFromFares) return;
 
-  assert.deepEqual(getAvailableRoomTypes(prices, "zh"), [
-    { type: "single", label: "1人间", occupancy: 1, priceCents: 9900 },
-    { type: "triple", label: "3人间", occupancy: 3, priceCents: 12900 },
-  ]);
-});
-
-test("rejects a room type whose configured price is zero", () => {
-  const prices = normalizeRoomPrices({
-    single: 9900,
-    double: 0,
-    triple: 0,
-    quad: 0,
-  });
-
-  assert.equal(getRoomTypePriceCents(prices, "single"), 9900);
-  assert.throws(() => getRoomTypePriceCents(prices, "double"), /room type/i);
-  assert.throws(() => getRoomTypePriceCents(prices, "suite"), /room type/i);
-});
-
-test("requires room type and count when a tour offers rooms", () => {
-  const prices = normalizeRoomPrices({
-    single: 9900,
-    double: 6600,
-    triple: 0,
-    quad: 0,
-  });
-
-  assert.equal(
-    requireAvailableRoomSelection(prices, { roomType: "double", rooms: 2 }),
-    6600,
-  );
-  assert.throws(
-    () => requireAvailableRoomSelection(prices, {}),
-    /room type and room count/i,
+  assert.deepEqual(
+    getAvailableRoomTypesFromFares([
+      { label: "Single", price: "$1,200" },
+      { label: "Double", price: "$1,000" },
+      { label: "Triple", price: "$0" },
+      { label: "Quad", price: "$800" },
+      { label: "Child", price: "$500" },
+    ], "en").map(({ type, occupancy, priceCents }) => ({ type, occupancy, priceCents })),
+    [
+      { type: "single", occupancy: 1, priceCents: 120000 },
+      { type: "double", occupancy: 2, priceCents: 100000 },
+      { type: "quad", occupancy: 4, priceCents: 80000 },
+    ],
   );
 });
 
-test("allows no room selection when every configured room price is zero", () => {
-  const prices = normalizeRoomPrices({ single: 0, double: 0, triple: 0, quad: 0 });
-
-  assert.equal(requireAvailableRoomSelection(prices, {}), undefined);
-});
-
-test("validates several available room types and totals every quantity", () => {
-  const prices = normalizeRoomPrices({
-    single: 10000,
-    double: 6600,
-    triple: 5000,
-    quad: 4000,
-  });
-  const selections = [
+test("counts assigned guests from room occupancy and quantity", () => {
+  const selections = parseRoomSelections([
     { roomType: "single", quantity: 1 },
     { roomType: "double", quantity: 2 },
     { roomType: "quad", quantity: 3 },
-  ];
+  ]);
 
-  assert.deepEqual(requireAvailableRoomSelections(prices, selections), selections);
-  assert.equal(calculateRoomSelectionsTotal(prices, selections), 35200);
+  assert.equal(getAssignedGuestCount(selections), 17);
 });
 
-test("rejects empty, duplicate, malformed, and unavailable room selections", () => {
-  const prices = normalizeRoomPrices({ single: 10000, double: 6600, triple: 0, quad: 0 });
+test("builds a room assignment message only when guest capacity differs", () => {
+  const getRoomAssignmentMessage = (
+    roomPricing as typeof roomPricing & {
+      getRoomAssignmentMessage?: (
+        assignedGuests: number,
+        totalGuests: number,
+        locale: "en" | "zh",
+      ) => string | null;
+    }
+  ).getRoomAssignmentMessage;
 
-  assert.throws(() => requireAvailableRoomSelections(prices, []), /at least one room/i);
+  assert.equal(typeof getRoomAssignmentMessage, "function");
+  if (!getRoomAssignmentMessage) return;
+
+  assert.equal(getRoomAssignmentMessage(4, 4, "en"), null);
+  assert.equal(
+    getRoomAssignmentMessage(2, 4, "en"),
+    "2 of 4 guests assigned. Please assign 2 more guests.",
+  );
+  assert.equal(
+    getRoomAssignmentMessage(6, 3, "en"),
+    "6 of 3 guests assigned. Please remove 3 guests.",
+  );
+  assert.equal(
+    getRoomAssignmentMessage(2, 3, "zh"),
+    "已安排 2/3 位旅客，请再安排 1 位。",
+  );
+});
+
+test("rejects duplicate and malformed room selections", () => {
   assert.throws(
-    () => requireAvailableRoomSelections(prices, [
+    () => parseRoomSelections([
       { roomType: "single", quantity: 1 },
       { roomType: "single", quantity: 2 },
     ]),
     /duplicate/i,
   );
   assert.throws(
-    () => requireAvailableRoomSelections(prices, [{ roomType: "triple", quantity: 1 }]),
-    /not available/i,
+    () => parseRoomSelections([{ roomType: "suite", quantity: 1 }]),
+    /valid room type/i,
   );
   assert.throws(
-    () => requireAvailableRoomSelections(prices, [{ roomType: "double", quantity: 0 }]),
+    () => parseRoomSelections([{ roomType: "double", quantity: 0 }]),
     /positive whole number/i,
   );
 });
