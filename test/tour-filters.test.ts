@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterToursForCategory, getTourPriceLabel } from "../src/data/tour-filters.ts";
+import {
+  filterToursBySearch,
+  filterToursForCategory,
+  getTourPriceLabel,
+  getTourSearchQuery,
+} from "../src/data/tour-filters.ts";
 import { getTourDisplayPrice, type Tour } from "../src/data/tours.ts";
 
 const sampleTours = [
@@ -50,6 +55,62 @@ test("filters Sun Destinations tours by region label", () => {
     result.map((tour) => tour.slug),
     ["sun"],
   );
+});
+
+test("searches only the English tour copy on the English site", () => {
+  const tours = [
+    {
+      ...sampleTours[0],
+      title: "Maple Coast",
+      localizedTitle: "枫叶海岸",
+      description: "Lighthouses and ocean views",
+      localizedDescription: "灯塔和海景",
+      highlights: ["Peggy's Cove"],
+      localizedHighlights: ["佩姬湾"],
+    },
+    {
+      ...sampleTours[1],
+      title: "Alpine Lakes",
+      localizedTitle: "高山湖泊",
+      description: "Mountain scenery",
+      localizedDescription: "壮丽山景",
+      highlights: ["Lake Louise"],
+      localizedHighlights: ["露易丝湖"],
+    },
+  ] as Tour[];
+
+  const result = filterToursBySearch(tours, "lighthouse", "en");
+
+  assert.deepEqual(result.map((tour) => tour.slug), ["maritime"]);
+  assert.deepEqual(filterToursBySearch(tours, "灯塔", "en"), []);
+});
+
+test("searches only the Chinese tour copy on the Chinese site", () => {
+  const tours = [
+    {
+      ...sampleTours[0],
+      title: "Maple Coast",
+      localizedTitle: "枫叶海岸",
+      description: "Lighthouses and ocean views",
+      localizedDescription: "灯塔和海景",
+      highlights: ["Peggy's Cove"],
+      localizedHighlights: ["佩姬湾"],
+    },
+  ] as Tour[];
+
+  assert.deepEqual(
+    filterToursBySearch(tours, "灯塔", "zh").map((tour) => tour.slug),
+    ["maritime"],
+  );
+  assert.deepEqual(
+    filterToursBySearch(tours, "lighthouse", "zh").map((tour) => tour.slug),
+    [],
+  );
+});
+
+test("normalizes the first URL search value before filtering", () => {
+  assert.equal(getTourSearchQuery(["  Japan  ", "ignored"]), "Japan");
+  assert.equal(getTourSearchQuery(undefined), "");
 });
 
 test("counts bus and vacation packages from explicit package flags", () => {

@@ -121,6 +121,31 @@ export async function loadBookingByIdWithRequest(
 
 type BookingRequest = <T>(path: string, init?: RequestInit) => Promise<T>;
 
+export async function updateBookingAddOnSelectionsWithRequest(
+  id: string,
+  addOnSelections: Array<{
+    addOnId: string;
+    ticketTypeId: string;
+    quantity: number;
+  }>,
+  now: string,
+  request: BookingRequest,
+): Promise<BookingRecord> {
+  const rows = await request<BookingRow[]>(
+    `/rest/v1/bookings?id=eq.${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        add_on_selections: addOnSelections,
+        updated_at: now,
+      }),
+    },
+  );
+  if (!rows[0]) throw new Error(`Booking not found: ${id}`);
+  return rowToBooking(rows[0]);
+}
+
 export async function updateBookingInquiryWithRequest(
   id: string,
   message: string,

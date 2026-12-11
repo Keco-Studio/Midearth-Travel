@@ -353,9 +353,9 @@
 .addOnCheck input,
 .addOnTicketRow input { accent-color: #d84b1f; }
 .addOnPrice { text-align: right; color: var(--ink-soft); white-space: nowrap; }
-.addOnTicketRows { grid-column: 1 / -1; display: grid; gap: 8px; padding-left: 28px; }
-.addOnTicketRow { display: grid; grid-template-columns: minmax(130px, 1fr) 64px 112px; align-items: center; column-gap: 16px; }
-.addOnTicketRow label { min-width: 130px; color: var(--forest-deep); font-weight: 600; }
+.addOnTicketRows { box-sizing: border-box; grid-column: 1 / -1; display: grid; min-width: 0; gap: 8px; padding-left: 28px; }
+.addOnTicketRow { display: grid; grid-template-columns: minmax(130px, 1fr) 64px max-content; min-width: 0; align-items: center; column-gap: 16px; }
+.addOnTicketLabel { display: flex; min-width: 130px; align-items: center; gap: 8px; color: var(--forest-deep); font-weight: 600; }
 .addOnTicketRow .addOnPrice { text-align: right; }
 
 .reviewActions {
@@ -505,4 +505,6 @@
   .addOnRow { grid-template-columns: 1fr 1fr; }
   .addOnCheck { grid-column: 1 / -1; }
   .addOnPrice { text-align: left; }
+  .addOnTicketRow { grid-template-columns: minmax(0, 1fr) 64px; }
+  .addOnTicketRow .addOnPrice { grid-column: 1 / -1; text-align: right; }
 }

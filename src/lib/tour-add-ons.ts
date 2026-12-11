@@ -6,6 +6,21 @@ export type TourAddOn = {
   icon: string; required: boolean; ticketTypes: TourAddOnTicketType[];
 };
 export type TourAddOnSelection = { addOnId: string; ticketTypeId: string; quantity: number };
+export type TourParty = { adults: number; children: number };
+
+type PartyTicketKind = keyof TourParty;
+
+function getPartyTicketKind(ticket: TourAddOnTicketType): PartyTicketKind | null {
+  const value = `${ticket.id} ${ticket.label}`.trim().toLocaleLowerCase("en");
+  if (/\badult(?:s)?\b/.test(value)) return "adults";
+  if (/\bchild(?:ren)?\b/.test(value)) return "children";
+  return null;
+}
+
+function getPartyCount(party: TourParty, kind: PartyTicketKind): number {
+  const value = party[kind];
+  return Number.isInteger(value) && value >= 0 ? value : 0;
+}
 
 export function normalizeTourAddOns(value: unknown): TourAddOn[] {
   if (!Array.isArray(value)) return [];
@@ -39,6 +54,103 @@ export function defaultAddOnSelections(addOns: readonly TourAddOn[]): TourAddOnS
   return addOns.filter((item) => item.required).map((item) => ({
     addOnId: item.id, ticketTypeId: item.ticketTypes[0]?.id ?? "", quantity: 1,
   })).filter((selection) => selection.ticketTypeId);
+}
+
+export function syncMandatoryAddOnSelections(
+  addOns: readonly TourAddOn[],
+  selections: readonly TourAddOnSelection[],
+  party: TourParty,
+): TourAddOnSelection[] {
+  const requiredIds = new Set(
+    addOns.filter((item) => item.required).map((item) => item.id),
+  );
+  const next = selections.filter((selection) => !requiredIds.has(selection.addOnId));
+
+  for (const item of addOns) {
+    if (!item.required) continue;
+
+    const partyTickets = item.ticketTypes.flatMap((ticket) => {
+      const kind = getPartyTicketKind(ticket);
+      if (!kind) return [];
+      const quantity = getPartyCount(party, kind);
+      return quantity > 0
+        ? [{ addOnId: item.id, ticketTypeId: ticket.id, quantity }]
+        : [];
+    });
+    const hasPartyTickets = item.ticketTypes.some(
+      (ticket) => getPartyTicketKind(ticket) !== null,
+    );
+
+    if (hasPartyTickets) {
+      next.push(...partyTickets);
+      for (const selection of selections) {
+        if (selection.addOnId !== item.id) continue;
+        const ticket = item.ticketTypes.find(
+          (candidate) => candidate.id === selection.ticketTypeId,
+        );
+        if (ticket && getPartyTicketKind(ticket) === null) next.push(selection);
+      }
+      continue;
+    }
+
+    const existing = selections.filter((selection) => selection.addOnId === item.id);
+    if (existing.length > 0) {
+      next.push(...existing);
+    } else if (item.ticketTypes[0]) {
+      next.push({
+        addOnId: item.id,
+        ticketTypeId: item.ticketTypes[0].id,
+        quantity: 1,
+      });
+    }
+  }
+
+  return next;
+}
+
+export function getMandatoryAddOnSelectionError(
+  addOns: readonly TourAddOn[],
+  selections: readonly TourAddOnSelection[],
+  party: TourParty,
+): string | null {
+  for (const item of addOns) {
+    if (!item.required) continue;
+
+    const itemSelections = selections.filter(
+      (selection) => selection.addOnId === item.id,
+    );
+    const partyTickets = item.ticketTypes.flatMap((ticket) => {
+      const kind = getPartyTicketKind(ticket);
+      return kind ? [{ ticket, kind }] : [];
+    });
+
+    if (partyTickets.length === 0) {
+      if (itemSelections.length === 0) {
+        return `Mandatory add-on is missing: ${item.name}`;
+      }
+      continue;
+    }
+
+    for (const { ticket, kind } of partyTickets) {
+      const expected = getPartyCount(party, kind);
+      const actual = itemSelections
+        .filter((selection) => selection.ticketTypeId === ticket.id)
+        .reduce((total, selection) => total + selection.quantity, 0);
+      if (actual !== expected) {
+        return `Mandatory add-on tickets must match the travel party: ${item.name} — ${ticket.label}`;
+      }
+    }
+  }
+  return null;
+}
+
+export function validateMandatoryAddOnSelections(
+  addOns: readonly TourAddOn[],
+  selections: readonly TourAddOnSelection[],
+  party: TourParty,
+): void {
+  const error = getMandatoryAddOnSelectionError(addOns, selections, party);
+  if (error) throw new Error(error);
 }
 
 export function validateAddOnSelections(addOns: readonly TourAddOn[], selections: readonly TourAddOnSelection[]): TourAddOnSelection[] {

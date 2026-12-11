@@ -7,6 +7,7 @@ import {
   type DestinationCategory,
   type DestinationCategoryRow,
 } from "@/lib/destination-categories";
+import { fetchWithTimeout } from "@/lib/request-timeout";
 
 const TABLE = "destination_categories";
 
@@ -129,7 +130,7 @@ async function supabaseJson<T>(path: string, init: RequestInit = {}): Promise<T>
 
   if (!url || !key) throw new Error("Supabase is not configured");
 
-  const response = await fetch(`${url}${path}`, {
+  const response = await fetchWithTimeout(`${url}${path}`, {
     ...init,
     headers: { apikey: key, Authorization: `Bearer ${key}`, ...init.headers },
     cache: "no-store",

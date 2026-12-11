@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useState, type FocusEvent } from "react";
 import { HeroBroadcast } from "@/components/hero-broadcast";
 import { HeroSlideshow } from "@/components/hero-slideshow";
+import { HomepageTourSearch } from "@/components/homepage-tour-search";
 import type { Tour } from "@/data/tours";
 import type { ContentData } from "@/lib/content-values";
 import { useLang } from "@/context/lang-context";
@@ -114,6 +115,8 @@ export function Hero({
             );
           })}
         </div>
+
+        <HomepageTourSearch placement="mobile" />
 
         <div className={styles.actions}>
           <Link href={primaryButtonLink} className={styles.btnPrimary}>

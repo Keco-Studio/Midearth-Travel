@@ -5,6 +5,7 @@ import {
   bookingToRow,
   loadBookingByIdWithRequest,
   rowToBooking,
+  updateBookingAddOnSelectionsWithRequest,
   updateBookingInquiryEmailWithRequest,
   updateBookingInquiryWithRequest,
   type BookingRow,
@@ -57,6 +58,18 @@ export function saveBookingInquiry(
   return updateBookingInquiryWithRequest(
     id,
     message,
+    addOnSelections,
+    new Date().toISOString(),
+    request,
+  );
+}
+
+export function saveBookingAddOnSelections(
+  id: string,
+  addOnSelections: TourAddOnSelection[],
+): Promise<BookingRecord> {
+  return updateBookingAddOnSelectionsWithRequest(
+    id,
     addOnSelections,
     new Date().toISOString(),
     request,

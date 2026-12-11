@@ -9,7 +9,7 @@ const editorSource = readFileSync(
 
 const sectionTitles = [
   "Tour information",
-  "Optional activities, meals & service fees",
+  "Activities, meals & service fees",
   "Schedule and highlights",
   "Trip essentials",
   "Pricing",
@@ -18,6 +18,11 @@ const sectionTitles = [
   "Media and PDF",
   "Publishing and categories",
 ];
+
+test("uses Mandatory instead of Required for add-on configuration", () => {
+  assert.match(editorSource, /label="Mandatory"/);
+  assert.doesNotMatch(editorSource, /label="Required"/);
+});
 
 test("tour editor uses Pricing fares for rooms and can hide room selection", () => {
   assert.doesNotMatch(editorSource, /title="Room pricing"/);

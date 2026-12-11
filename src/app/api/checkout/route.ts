@@ -4,14 +4,21 @@ import {
   normalizeCurrency,
   validateCheckoutInput,
 } from "@/lib/payment-domain";
-import { calculateAddOnTotal, validateAddOnSelections } from "@/lib/tour-add-ons";
+import {
+  calculateAddOnTotal,
+  validateAddOnSelections,
+  validateMandatoryAddOnSelections,
+} from "@/lib/tour-add-ons";
 import { getStripe } from "@/lib/stripe";
 import {
   attachStripeSession,
   createPaymentOrder,
 } from "@/lib/supabase-payments";
 import { loadPublishedTours } from "@/lib/supabase-tours";
-import { loadBookingById } from "@/lib/supabase-bookings";
+import {
+  loadBookingById,
+  saveBookingAddOnSelections,
+} from "@/lib/supabase-bookings";
 import {
   getBookingRoomSelections,
 } from "@/lib/room-pricing";
@@ -37,6 +44,14 @@ export async function POST(request: Request) {
     const storedRoomSelections = getBookingRoomSelections(booking);
     const roomSelections = tour.hideRoomSelection ? undefined : storedRoomSelections;
     const addOnSelections = validateAddOnSelections(tour.addOns ?? [], input.addOnSelections ?? []);
+    validateMandatoryAddOnSelections(
+      tour.addOns ?? [],
+      addOnSelections,
+      {
+        adults: booking.adults ?? Number.NaN,
+        children: booking.children ?? Number.NaN,
+      },
+    );
     const addOnTotal = calculateAddOnTotal(tour.addOns ?? [], addOnSelections);
     const checkoutTotal = calculateTourCheckoutTotal(
       tour.fares ?? [],
@@ -50,6 +65,7 @@ export async function POST(request: Request) {
     const paymentId = `pay_${randomUUID()}`;
     const reference = `PAY-${new Date().getUTCFullYear()}-${paymentId.slice(-8).toUpperCase()}`;
     const stripe = getStripe();
+    await saveBookingAddOnSelections(booking.id, addOnSelections);
     await createPaymentOrder({
       id: paymentId,
       reference,
@@ -112,7 +128,7 @@ export async function POST(request: Request) {
     return Response.json({ url: session.url, paymentId });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to start checkout";
-    const status = /required|valid|not found|room type|only CAD|adult|children|guests assigned/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
+    const status = /required|mandatory|valid|not found|room type|only CAD|adult|children|guests assigned/i.test(message) ? 400 : /not configured/i.test(message) ? 503 : 500;
     console.error("Checkout session creation failed", error);
     return Response.json({ error: status === 500 ? "Unable to start checkout" : message }, { status });
   }

@@ -6,6 +6,7 @@ import {
   siteSettingsToRow,
   type GlobalSettingsRow,
 } from "@/lib/global-settings";
+import { fetchWithTimeout } from "@/lib/request-timeout";
 import type { SiteSettings } from "@/types/cms";
 
 const TABLE = "global_settings";
@@ -66,7 +67,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error("Supabase is not configured");
   }
 
-  const response = await fetch(`${url}${path}`, {
+  const response = await fetchWithTimeout(`${url}${path}`, {
     ...init,
     headers: {
       apikey: key,

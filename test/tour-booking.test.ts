@@ -402,6 +402,80 @@ test("keeps the Rooms field compact without a per-room helper line", () => {
   assert.doesNotMatch(component, /styles\.fieldHint/);
 });
 
+test("keeps mandatory add-ons visible and validates them before checkout", () => {
+  const component = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+  const checkoutRoute = readFileSync(
+    new URL("../src/app/api/checkout/route.ts", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(component, /item\.required \|\| selected\.length > 0/);
+  assert.match(component, /syncMandatoryAddOnSelections/);
+  assert.match(component, /getMandatoryAddOnSelectionError/);
+  assert.match(checkoutRoute, /validateMandatoryAddOnSelections/);
+  assert.match(checkoutRoute, /saveBookingAddOnSelections/);
+});
+
+test("only add-on checkboxes toggle item and ticket selections", () => {
+  const component = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    component,
+    /className=\{styles\.addOnCheck\}><input type="checkbox"/,
+  );
+  assert.match(
+    component,
+    /className=\{styles\.addOnTicketLabel\}><input type="checkbox"/,
+  );
+  assert.doesNotMatch(
+    component,
+    /<label className=\{styles\.addOnCheck\}>/,
+  );
+  assert.doesNotMatch(
+    component,
+    /<label><input type="checkbox" checked=\{Boolean\(choice\)\}/,
+  );
+});
+
+test("keeps add-on quantity and total columns inside the booking card", () => {
+  const css = readFileSync(
+    new URL(
+      "../src/components/tour/tour-booking-page.module.css",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const root = postcss.parse(css);
+  let ticketRow: Rule | undefined;
+  let mobileTicketRow: Rule | undefined;
+
+  root.walkRules(".addOnTicketRow", (rule) => {
+    if (rule.parent?.type === "atrule") mobileTicketRow = rule;
+    else ticketRow = rule;
+  });
+
+  assert.ok(ticketRow, "expected desktop add-on ticket row styles");
+  assert.equal(
+    ticketRow.nodes.find(
+      (node) => node.type === "decl" && node.prop === "grid-template-columns",
+    )?.value,
+    "minmax(130px, 1fr) 64px max-content",
+  );
+  assert.ok(mobileTicketRow, "expected a stacked mobile add-on ticket row");
+  assert.equal(
+    mobileTicketRow.nodes.find(
+      (node) => node.type === "decl" && node.prop === "grid-template-columns",
+    )?.value,
+    "minmax(0, 1fr) 64px",
+  );
+});
+
 test("shows an independent quantity for every configured room type", () => {
   const component = readFileSync(
     new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),

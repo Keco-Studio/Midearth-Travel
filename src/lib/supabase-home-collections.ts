@@ -18,6 +18,7 @@ import {
   type TestimonialRow,
 } from "@/lib/home-collections";
 import { createStorageObjectPath } from "@/lib/inline-image-upload";
+import { fetchWithTimeout } from "@/lib/request-timeout";
 
 export async function loadHomepageServices(): Promise<Service[]> {
   try {
@@ -299,7 +300,7 @@ async function upsert(table: string, rows: unknown[]): Promise<void> {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { url, key } = getConfig();
-  const response = await fetch(`${url}${path}`, {
+  const response = await fetchWithTimeout(`${url}${path}`, {
     ...init,
     headers: { apikey: key, Authorization: `Bearer ${key}`, ...init.headers },
     cache: "no-store",

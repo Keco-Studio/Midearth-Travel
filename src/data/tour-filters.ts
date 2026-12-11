@@ -10,6 +10,10 @@ const regionMap: Record<string, string[]> = {
   "sun-destinations": ["Sun Destinations", "Caribbean"],
 };
 
+export function getTourSearchQuery(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+}
+
 export function getToursForCategory(slug: string): Tour[] {
   return filterToursForCategory(tours, slug);
 }
@@ -18,6 +22,40 @@ export function filterToursForCategory(sourceTours: Tour[], slug: string): Tour[
   if (slug === "all") return sourceTours;
 
   return sourceTours.filter((tour) => tourMatchesCategory(tour, slug));
+}
+
+export function filterToursBySearch(
+  sourceTours: Tour[],
+  query: string,
+  lang: "en" | "zh",
+  getRegionLabel: (tour: Tour, lang: "en" | "zh") => string = (tour, activeLang) =>
+    activeLang === "en" ? tour.region : "",
+): Tour[] {
+  const locale = lang === "zh" ? "zh-Hans" : "en";
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
+  if (!normalizedQuery) return sourceTours;
+
+  return sourceTours.filter((tour) => {
+    const copy = lang === "zh"
+      ? [
+          tour.localizedTitle,
+          tour.localizedDescription,
+          tour.localizedTourType,
+          ...(tour.localizedHighlights ?? []),
+        ]
+      : [
+          tour.title,
+          tour.description,
+          tour.tourType,
+          ...(tour.highlights ?? tour.tags),
+        ];
+
+    return [...copy, getRegionLabel(tour, lang)]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase(locale)
+      .includes(normalizedQuery);
+  });
 }
 
 function tourMatchesCategory(tour: Tour, slug: string): boolean {

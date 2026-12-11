@@ -205,6 +205,19 @@ export function TourDetail({
       <div className={styles.tourBody}>
         <div className="mx-auto max-w-7xl px-3 py-10 sm:px-6 sm:py-16 lg:px-8">
           <div className={styles.overviewBlock}>
+            <div className={styles.itineraryBookingCta}>
+              <Link
+                href={`/tours/${tour.slug}/book`}
+                className={cn(
+                  buttonVariants({ variant: "default" }),
+                  styles.itineraryBookingButton,
+                )}
+              >
+                {getLocalizedStaticText(lang, "bookThisTour")}
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
+
             <div className={styles.pdfDownloadSlot}>
               <TourPdfDownload title={pdfTitle || undefined} href={tour.pdfUrl} />
             </div>
