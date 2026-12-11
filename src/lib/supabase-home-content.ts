@@ -20,6 +20,7 @@ import {
 import {
   createExploreByMonthTourPatches,
   createTopPicksTourPatches,
+  hasLinkedHomepageContentChanged,
   syncHomepageSelectionsFromTour,
   type HomepageTourSelectionPatch,
 } from "@/lib/homepage-tour-selection-sync";
@@ -29,7 +30,11 @@ import {
   serializeTopPickSlugs,
   TOP_PICKS_DATA_KEY,
 } from "@/lib/top-picks";
-import { loadPublishedHomeModulesStrictWithRequest } from "@/lib/published-content-loaders";
+import {
+  loadPublicHomeModulesWithRequest,
+  loadPublishedHomeModulesStrictWithRequest,
+} from "@/lib/published-content-loaders";
+import { fetchWithTimeout } from "@/lib/request-timeout";
 import {
   mergeTourRows,
   toTourRow,
@@ -99,13 +104,7 @@ export async function loadAdminHomeModules(): Promise<HomeModuleRecord[]> {
 }
 
 export async function loadPublishedHomeModules(): Promise<HomeModuleRecord[]> {
-  try {
-    const rows = await ensureHomeModuleRows();
-    return mergeHomeModuleRows(rows, "published");
-  } catch (error) {
-    console.error("Unable to load published homepage content from Supabase", error);
-    return mergeHomeModuleRows([], "published");
-  }
+  return loadPublicHomeModulesWithRequest(supabaseJson);
 }
 
 export async function saveHotSalesModuleDraft(
@@ -219,21 +218,18 @@ export async function saveTourAndSyncHomepageSelections(
     draft_data: draftSelections.exploreContent,
     updated_at: updatedAt,
   };
+  const linkedHomeOperations = [
+    { current: hotSalesRow, row: nextHotSalesRow },
+    { current: topPicksRow, row: nextTopPicksRow },
+    { current: exploreByMonthRow, row: nextExploreByMonthRow },
+  ].filter(({ current, row }) =>
+    hasLinkedHomepageContentChanged(current, row)
+  ).map(({ current, row }) => ({
+    row,
+    expected_updated_at: current.updated_at,
+  }));
   const result = await persistLinkedHomepageTourState(
-    [
-      {
-        row: nextHotSalesRow,
-        expected_updated_at: hotSalesRow.updated_at,
-      },
-      {
-        row: nextTopPicksRow,
-        expected_updated_at: topPicksRow.updated_at,
-      },
-      {
-        row: nextExploreByMonthRow,
-        expected_updated_at: exploreByMonthRow.updated_at,
-      },
-    ],
+    linkedHomeOperations,
     [
       {
         kind: "tour",
@@ -636,7 +632,7 @@ async function supabaseJson<T>(
   init: RequestInit = {},
   config = getSupabaseConfig(),
 ): Promise<T> {
-  const response = await fetch(`${config.url}${path}`, {
+  const response = await fetchWithTimeout(`${config.url}${path}`, {
     ...init,
     headers: {
       apikey: config.key,

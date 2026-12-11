@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { HomepageTourSearch } from "@/components/homepage-tour-search";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { useLang } from "@/context/lang-context";
 import { useNavbarContent } from "@/context/navbar-content-context";
@@ -110,7 +111,7 @@ export function Navbar({ content }: { content?: ContentData }) {
 
   return (
     <header className={`site-header ${transparent ? "transparent" : "solid"}`}>
-      <div className="header-inner">
+      <div className={`header-inner ${pathname === "/" ? "home-search-enabled" : ""}`}>
         <Link className="brand" href="/">
           <BrandLogo
             solid={!transparent}
@@ -137,6 +138,7 @@ export function Navbar({ content }: { content?: ContentData }) {
         </nav>
 
         <div className="header-right">
+          {pathname === "/" ? <HomepageTourSearch placement="desktop" /> : null}
           <div className="header-contact">
             <a
               className="header-phone-link"

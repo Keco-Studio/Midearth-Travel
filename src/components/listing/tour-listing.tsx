@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Navbar } from "@/components/navbar";
-import { parseDurationDays } from "@/data/tour-filters";
+import { filterToursBySearch, parseDurationDays } from "@/data/tour-filters";
 import type { Tour } from "@/data/tours";
 import type { BusToursContent } from "@/lib/bus-tours-content";
 import {
@@ -29,6 +29,7 @@ type Props = {
   localizedSummary?: string;
   image: string;
   initialTours: Tour[];
+  initialSearch?: string;
   publishedTours?: Tour[];
   browseMonths?: import("@/data/destinations-by-month").MonthEntry[];
   browseContent?: BusToursContent;
@@ -46,6 +47,7 @@ export function TourListing({
   localizedSummary,
   image,
   initialTours,
+  initialSearch = "",
   publishedTours = initialTours,
   browseMonths,
   browseContent,
@@ -53,7 +55,7 @@ export function TourListing({
   destinationCategories = destinationCategorySeeds,
 }: Props) {
   const { lang } = useLang();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [region, setRegion] = useState("all");
   const [duration, setDuration] = useState("all");
   const [sort, setSort] = useState("featured");
@@ -82,15 +84,15 @@ export function TourListing({
   }, [region, regions]);
 
   const filtered = useMemo(() => {
-    let list = [...initialTours];
-    if (search) {
-      const q = search.toLowerCase();
-      list = list.filter((t) =>
-        `${getLocalizedTourValue(lang, t.localizedTitle, t.title)} ${t.tags.join(" ")} ${getTourRegionBadge(t, destinationCategories, lang)} ${getLocalizedTourValue(lang, t.localizedDescription, t.description)}`
-          .toLowerCase()
-          .includes(q),
-      );
-    }
+    let list = [
+      ...filterToursBySearch(
+        initialTours,
+        search,
+        lang,
+        (tour, activeLang) =>
+          getTourRegionBadge(tour, destinationCategories, activeLang),
+      ),
+    ];
     if (region !== "all") {
       list = list.filter(
         (t) => getTourRegionBadge(t, destinationCategories, lang) === region,

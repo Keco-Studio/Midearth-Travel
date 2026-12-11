@@ -132,6 +132,52 @@ test("updates an existing booking when an inquiry is submitted", async () => {
   assert.equal((booking as { inquiryMessage?: string }).inquiryMessage, "Is airport pickup available?");
 });
 
+test("persists the validated add-on ticket quantities on the final booking", async () => {
+  const updateBookingAddOnSelectionsWithRequest = (
+    bookingRecords as typeof bookingRecords & {
+      updateBookingAddOnSelectionsWithRequest?: (
+        id: string,
+        selections: Array<{ addOnId: string; ticketTypeId: string; quantity: number }>,
+        now: string,
+        request: <T>(path: string, init?: RequestInit) => Promise<T>,
+      ) => Promise<unknown>;
+    }
+  ).updateBookingAddOnSelectionsWithRequest;
+
+  assert.equal(typeof updateBookingAddOnSelectionsWithRequest, "function");
+  if (!updateBookingAddOnSelectionsWithRequest) return;
+
+  let requestedInit: RequestInit | undefined;
+  const selections = [
+    { addOnId: "gaspe-ticket", ticketTypeId: "adult", quantity: 2 },
+    { addOnId: "gaspe-ticket", ticketTypeId: "child", quantity: 1 },
+  ];
+  const booking = await updateBookingAddOnSelectionsWithRequest(
+    "tour 123",
+    selections,
+    "2026-12-11T08:00:00.000Z",
+    async <T>(path: string, init?: RequestInit): Promise<T> => {
+      assert.equal(path, "/rest/v1/bookings?id=eq.tour%20123");
+      requestedInit = init;
+      return [{
+        ...bookingRow,
+        add_on_selections: selections,
+        updated_at: "2026-12-11T08:00:00.000Z",
+      }] as T;
+    },
+  );
+
+  assert.equal(requestedInit?.method, "PATCH");
+  assert.deepEqual(JSON.parse(String(requestedInit?.body)), {
+    add_on_selections: selections,
+    updated_at: "2026-12-11T08:00:00.000Z",
+  });
+  assert.deepEqual(
+    (booking as { addOnSelections?: unknown }).addOnSelections,
+    selections,
+  );
+});
+
 test("records inquiry email delivery results on the same booking", async () => {
   const updateBookingInquiryEmailWithRequest = (
     bookingRecords as typeof bookingRecords & {

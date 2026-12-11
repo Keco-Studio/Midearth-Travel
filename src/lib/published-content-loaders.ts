@@ -1,5 +1,6 @@
 import { parseTourEditorRecord } from "./tour-editor-state.ts";
 import type { BookingConfirmationTour } from "./booking-confirmation-delivery.ts";
+import { mergeHomeModuleRows, type HomeModuleRow } from "./home-content.ts";
 import {
   mapTourRecordToPublicTour,
   normalizeStoredTour,
@@ -28,6 +29,19 @@ const confirmationEmailKeys = [
 const HOME_CONTENT_ERROR = "Unable to load published homepage content";
 const TOURS_ERROR = "Unable to load published tours";
 const PUBLIC_TOURS_PATH = "/rest/v1/tours?select=*";
+
+export async function loadPublicHomeModulesWithRequest(
+  request: PublishedContentRequest,
+): Promise<HomeModuleRecord[]> {
+  try {
+    const rows = await request<HomeModuleRow[]>(
+      "/rest/v1/home_modules?select=*&order=module_index.asc",
+    );
+    return mergeHomeModuleRows(Array.isArray(rows) ? rows : [], "published");
+  } catch {
+    return mergeHomeModuleRows([], "published");
+  }
+}
 
 export async function loadPublishedHomeModulesStrictWithRequest(
   request: PublishedContentRequest,
@@ -143,6 +157,7 @@ export async function loadPublishedPublicToursWithRequest(
       break;
     } catch (error) {
       finalError = error;
+      if (error instanceof Error && error.name === "TimeoutError") break;
     }
   }
 
@@ -181,6 +196,17 @@ export async function loadPublishedPublicToursWithRequest(
       .map(mapTourRecordToPublicTour);
   } catch (error) {
     throw new Error(TOURS_ERROR, { cause: error });
+  }
+}
+
+export async function loadHomepagePublicToursWithRequest(
+  request: PublishedContentRequest,
+): Promise<Tour[]> {
+  try {
+    return await loadPublishedPublicToursWithRequest(request);
+  } catch (error) {
+    console.error("Unable to load homepage tours", error);
+    return [];
   }
 }
 

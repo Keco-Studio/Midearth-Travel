@@ -14,6 +14,45 @@ function returning<TValue>(value: TValue): PublishedContentRequest {
   return async <T>() => value as unknown as T;
 }
 
+test("public homepage module loading performs one read-only request", async () => {
+  const loaders = await import("../src/lib/published-content-loaders.ts") as
+    Record<string, unknown>;
+  const loadPublicHomeModulesWithRequest = loaders.loadPublicHomeModulesWithRequest;
+
+  assert.equal(typeof loadPublicHomeModulesWithRequest, "function");
+  if (typeof loadPublicHomeModulesWithRequest !== "function") return;
+
+  const toursSection = homeModuleSeeds.find(
+    (module) => module.id === "toursSection",
+  );
+  assert.ok(toursSection);
+  const row = toHomeModuleRow(toursSection);
+  const requests: Array<{ path: string; method: string }> = [];
+
+  const modules = await loadPublicHomeModulesWithRequest(
+    async <T>(path: string, init?: RequestInit) => {
+      requests.push({ path, method: init?.method ?? "GET" });
+      return [{
+        ...row,
+        published_data: {
+          ...row.published_data,
+          selectedToursData: '["stored-tour"]',
+        },
+      }] as T;
+    },
+  );
+
+  assert.deepEqual(requests, [{
+    path: "/rest/v1/home_modules?select=*&order=module_index.asc",
+    method: "GET",
+  }]);
+  assert.equal(
+    modules.find((module: { id: string }) => module.id === "toursSection")
+      ?.data.selectedToursData,
+    '["stored-tour"]',
+  );
+});
+
 test("strict published home content loading propagates failures without logging", async () => {
   const failure = new Error("Home content unavailable");
   const originalConsoleError = console.error;
@@ -278,6 +317,25 @@ test("public tour loading retries one transient request failure", async () => {
   );
 });
 
+test("public tour loading does not retry an expired request budget", async () => {
+  const timeout = new Error("The operation was aborted due to timeout");
+  timeout.name = "TimeoutError";
+  let attempts = 0;
+
+  await assert.rejects(
+    () => loadPublishedPublicToursWithRequest(async () => {
+      attempts += 1;
+      throw timeout;
+    }),
+    (error: Error) => {
+      assert.equal(error.message, "Unable to load published tours");
+      assert.equal(error.cause, timeout);
+      return true;
+    },
+  );
+  assert.equal(attempts, 1);
+});
+
 test("public tour loading propagates repeated failures instead of returning seed data", async () => {
   const firstFailure = new Error("first Supabase failure");
   const finalFailure = new Error("second Supabase failure");
@@ -295,6 +353,40 @@ test("public tour loading propagates repeated failures instead of returning seed
     },
   );
   assert.equal(attempts, 2);
+});
+
+test("homepage tour loading logs the upstream failure before returning no tours", async () => {
+  const loaders = await import("../src/lib/published-content-loaders.ts") as
+    Record<string, unknown>;
+  const loadHomepagePublicToursWithRequest =
+    loaders.loadHomepagePublicToursWithRequest;
+
+  assert.equal(typeof loadHomepagePublicToursWithRequest, "function");
+  if (typeof loadHomepagePublicToursWithRequest !== "function") return;
+
+  let attempts = 0;
+  const failure = new Error("PostgREST unavailable");
+  const logCalls: unknown[][] = [];
+  const originalConsoleError = console.error;
+  console.error = (...args: unknown[]) => logCalls.push(args);
+  let tours: unknown;
+
+  try {
+    tours = await loadHomepagePublicToursWithRequest(async () => {
+      attempts += 1;
+      throw failure;
+    });
+  } finally {
+    console.error = originalConsoleError;
+  }
+
+  assert.deepEqual(tours, []);
+  assert.equal(attempts, 2);
+  assert.equal(logCalls.length, 1);
+  assert.equal(logCalls[0]?.[0], "Unable to load homepage tours");
+  assert.ok(logCalls[0]?.[1] instanceof Error);
+  assert.equal(logCalls[0][1].message, "Unable to load published tours");
+  assert.equal(logCalls[0][1].cause, failure);
 });
 
 test("public tour loading rejects malformed stored data instead of replacing it with a seed", async () => {

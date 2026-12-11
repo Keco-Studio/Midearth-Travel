@@ -30,7 +30,13 @@ import {
   type TourBookingFormValues,
 } from "@/lib/tour-booking-request";
 import styles from "./tour-booking-page.module.css";
-import { calculateAddOnTotal, defaultAddOnSelections, getTourAddOnDescription, type TourAddOnSelection } from "@/lib/tour-add-ons";
+import {
+  calculateAddOnTotal,
+  getMandatoryAddOnSelectionError,
+  getTourAddOnDescription,
+  syncMandatoryAddOnSelections,
+  type TourAddOnSelection,
+} from "@/lib/tour-add-ons";
 import { formatCadCents } from "@/lib/cad-price";
 import {
   getAssignedGuestCount,
@@ -78,7 +84,14 @@ export function TourBookingPage({
   const [inquiryReference, setInquiryReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [roomQuantities, setRoomQuantities] = useState<Partial<Record<RoomType, string>>>({});
-  const [addOnSelections, setAddOnSelections] = useState<TourAddOnSelection[]>(() => defaultAddOnSelections(tour.addOns ?? []));
+  const addOns = tour.addOns ?? [];
+  const [addOnSelections, setAddOnSelections] = useState<TourAddOnSelection[]>(
+    () => syncMandatoryAddOnSelections(
+      addOns,
+      [],
+      { adults: Number(emptyForm.adults), children: Number(emptyForm.children) },
+    ),
+  );
 
   const title = getLocalizedTourValue(lang, tour.localizedTitle, getTourDisplayTitle(tour));
   const duration = getLocalizedTourValue(lang, tour.localizedDuration, tour.duration);
@@ -91,7 +104,6 @@ export function TourBookingPage({
     form.departureDate,
     departureOptions,
   );
-  const addOns = tour.addOns ?? [];
   const addOnTotal = calculateAddOnTotal(addOns, addOnSelections);
   const roomSelectionHidden = tour.hideRoomSelection ?? false;
   const availableRoomTypes = roomSelectionHidden
@@ -229,6 +241,9 @@ export function TourBookingPage({
     ),
     noPrice: getLocalizedContent(content, "noPrice", lang, "Online payment is not available for this tour. Please contact us for a quote."),
     unavailable: getLocalizedContent(content, "unavailable", lang, "We could not save your booking. Please try again."),
+    mandatoryMismatch: lang === "zh"
+      ? "必付项目的成人、儿童票数必须与出游人数一致，请检查后再付款。"
+      : "Mandatory adult and child ticket quantities must match the travel party before payment.",
     backToTour: getLocalizedContent(content, "backToTour", lang, "Back to tour details"),
   };
 
@@ -253,7 +268,18 @@ export function TourBookingPage({
 
   function updateForm(field: keyof BookingForm, value: string) {
     if (field === "adults" || field === "children") setError(null);
-    setForm((current) => ({ ...current, [field]: value }));
+    const next = { ...form, [field]: value };
+    setForm(next);
+    if (field === "adults" || field === "children") {
+      setAddOnSelections((current) => syncMandatoryAddOnSelections(
+        addOns,
+        current,
+        {
+          adults: Number(next.adults),
+          children: Number(next.children),
+        },
+      ));
+    }
   }
 
   function updateRoomQuantity(roomType: RoomType, value: string) {
@@ -296,6 +322,15 @@ export function TourBookingPage({
 
   async function startCheckout() {
     if (!checkoutTotal || !bookingId) return;
+    const mandatoryError = getMandatoryAddOnSelectionError(
+      addOns,
+      addOnSelections,
+      { adults: Number(form.adults), children: Number(form.children) },
+    );
+    if (mandatoryError) {
+      setError(text.mandatoryMismatch);
+      return;
+    }
     setError(null);
     setPaying(true);
     try {
@@ -525,15 +560,19 @@ export function TourBookingPage({
                 <div className={styles.taxRow}><span>Tax on tour fare (13%)</span><span>{formatCadCents(tourTaxCents)}</span></div>
                 </div>
                 {addOns.length > 0 ? <section className={styles.addOnSection} aria-labelledby="add-ons-title">
-                  <h2 id="add-ons-title" className={styles.addOnTitle}>Optional Activities, Meals &amp; Service Fee</h2>
-                  <p className={styles.addOnHint}>Optional items - Prices include tax</p>
+                  <h2 id="add-ons-title" className={styles.addOnTitle}>Activities, Meals &amp; Service Fees</h2>
+                  <p className={styles.addOnHint}>Prices include tax</p>
                   <div className={styles.addOnList}>
                     {addOns.map((item) => {
                       const selected = addOnSelections.filter((entry) => entry.addOnId === item.id);
                       const description = getTourAddOnDescription(item, lang);
+                      const itemIsSelected = item.required || selected.length > 0;
+                      const itemLabel = item.localizedName && lang === "zh"
+                        ? item.localizedName
+                        : item.name;
                       return <div className={styles.addOnRow} key={item.id}>
-                        <label className={styles.addOnCheck}><input type="checkbox" checked={selected.length > 0} disabled={item.required} onChange={(event) => setAddOnSelections((current) => event.target.checked ? [...current, { addOnId: item.id, ticketTypeId: item.ticketTypes[0]?.id ?? "", quantity: 1 }] : current.filter((entry) => entry.addOnId !== item.id))} /><span className={styles.addOnLabelText}><span>{item.localizedName && lang === "zh" ? item.localizedName : item.name}{item.required ? " (Required)" : ""}</span>{description ? <span className={styles.addOnDescription}>{description}</span> : null}</span></label>
-                        {selected.length > 0 ? <div className={styles.addOnTicketRows}>{item.ticketTypes.map((ticket) => { const choice = selected.find((entry) => entry.ticketTypeId === ticket.id); return <div className={styles.addOnTicketRow} key={ticket.id}><label><input type="checkbox" checked={Boolean(choice)} onChange={(event) => setAddOnSelections((current) => event.target.checked ? [...current, { addOnId: item.id, ticketTypeId: ticket.id, quantity: 1 }] : current.filter((entry) => !(entry.addOnId === item.id && entry.ticketTypeId === ticket.id)))} /> {lang === "zh" ? ticket.localizedLabel : ticket.label}</label>{choice ? <><input className={styles.addOnQuantity} type="number" min="1" max="99" value={choice.quantity} onChange={(event) => setAddOnSelections((current) => current.map((entry) => entry.addOnId === item.id && entry.ticketTypeId === ticket.id ? { ...entry, quantity: Math.max(1, Math.min(99, Number(event.target.value) || 1)) } : entry))} /><span className={styles.addOnPrice}>× {formatCadCents(ticket.priceCents)}</span></> : null}</div>; })}</div> : null}
+                        <div className={styles.addOnCheck}><input type="checkbox" aria-label={itemLabel} checked={itemIsSelected} disabled={item.required} onChange={(event) => { setError(null); setAddOnSelections((current) => event.target.checked ? [...current, { addOnId: item.id, ticketTypeId: item.ticketTypes[0]?.id ?? "", quantity: 1 }] : current.filter((entry) => entry.addOnId !== item.id)); }} /><span className={styles.addOnLabelText}><span>{itemLabel}{item.required ? " (Mandatory)" : ""}</span>{description ? <span className={styles.addOnDescription}>{description}</span> : null}</span></div>
+                        {item.required || selected.length > 0 ? <div className={styles.addOnTicketRows}>{item.ticketTypes.map((ticket) => { const choice = selected.find((entry) => entry.ticketTypeId === ticket.id); const ticketLabel = lang === "zh" ? ticket.localizedLabel : ticket.label; return <div className={styles.addOnTicketRow} key={ticket.id}><div className={styles.addOnTicketLabel}><input type="checkbox" aria-label={ticketLabel} checked={Boolean(choice)} onChange={(event) => { setError(null); setAddOnSelections((current) => event.target.checked ? [...current, { addOnId: item.id, ticketTypeId: ticket.id, quantity: 1 }] : current.filter((entry) => !(entry.addOnId === item.id && entry.ticketTypeId === ticket.id))); }} /><span>{ticketLabel}</span></div>{choice ? <><input className={styles.addOnQuantity} type="number" min="1" max="99" value={choice.quantity} onChange={(event) => { setError(null); setAddOnSelections((current) => current.map((entry) => entry.addOnId === item.id && entry.ticketTypeId === ticket.id ? { ...entry, quantity: Math.max(1, Math.min(99, event.target.valueAsNumber || 1)) } : entry)); }} /><span className={styles.addOnPrice}>× {formatCadCents(ticket.priceCents)} = {formatCadCents(ticket.priceCents * choice.quantity)}</span></> : null}</div>; })}</div> : null}
                       </div>;
                     })}
                   </div>

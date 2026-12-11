@@ -32,6 +32,19 @@ export type HomepageTourSelectionPatch = {
   updated_at: string;
 };
 
+type LinkedHomepageContentState = {
+  published_data: ContentData;
+  draft_data: ContentData | null;
+};
+
+export function hasLinkedHomepageContentChanged(
+  current: LinkedHomepageContentState,
+  next: LinkedHomepageContentState,
+): boolean {
+  return !isContentDataEqual(current.published_data, next.published_data) ||
+    !isContentDataEqual(current.draft_data, next.draft_data);
+}
+
 export function syncHomepageSelectionsFromTour({
   topPicksContent,
   exploreContent,
@@ -98,4 +111,16 @@ export function createExploreByMonthTourPatches(
       updated_at: updatedAt,
     };
   });
+}
+
+function isContentDataEqual(
+  left: ContentData | null,
+  right: ContentData | null,
+): boolean {
+  if (left === null || right === null) return left === right;
+
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length &&
+    leftKeys.every((key) => left[key] === right[key]);
 }

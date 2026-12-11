@@ -17,7 +17,7 @@ import {
   loadHomepageTestimonials,
 } from "@/lib/supabase-home-collections";
 import { loadPublishedHomeModules } from "@/lib/supabase-home-content";
-import { loadPublishedTours } from "@/lib/supabase-tours";
+import { loadHomepageTours } from "@/lib/supabase-tours";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export default async function Home() {
     homepageTestimonials,
   ] = await Promise.all([
     loadPublishedHomeModules(),
-    loadPublishedTours(),
+    loadHomepageTours(),
     loadDestinationCategories(),
     loadHomepageServices(),
     loadHomepageTestimonials(),

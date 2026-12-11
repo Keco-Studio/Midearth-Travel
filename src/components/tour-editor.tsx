@@ -305,7 +305,7 @@ export function TourEditor({
           </Row>
         </EditorSection>
 
-        <EditorSection title="Optional activities, meals & service fees">
+        <EditorSection title="Activities, meals & service fees">
           <Form.List name="addOns">
             {(items, { add, remove }) => <>
               {items.map(({ key, name, ...restField }) => <div key={key} style={{ borderBottom: "1px solid #eee", paddingBottom: 16, marginBottom: 16 }}>
@@ -315,7 +315,7 @@ export function TourEditor({
                   <Col xs={24} md={6}><Form.Item {...restField} name={[name, "localizedName"]} label="Name (Chinese)"><Input /></Form.Item></Col>
                   <Col xs={24} md={6}><Form.Item {...restField} name={[name, "localizedDescription"]} label="Details (Chinese)"><Input /></Form.Item></Col>
                   <Col xs={12} md={6}><Form.Item {...restField} name={[name, "category"]} label="Category"><Select onChange={(category) => { const current = form.getFieldValue(["addOns", name, "ticketTypes"]); if (!Array.isArray(current) || current.length === 0) form.setFieldValue(["addOns", name, "ticketTypes"], defaultTicketTypes(category)); }} options={[{ value: "activity", label: "Activity" }, { value: "meal", label: "Meal" }, { value: "service_fee", label: "Service fee" }]} /></Form.Item></Col>
-                  <Col xs={12} md={6}><Form.Item {...restField} name={[name, "required"]} label="Required" valuePropName="checked"><Switch /></Form.Item></Col>
+                  <Col xs={12} md={6}><Form.Item {...restField} name={[name, "required"]} label="Mandatory" valuePropName="checked"><Switch /></Form.Item></Col>
                 </Row>
                 <Form.List name={[name, "ticketTypes"]}>
                   {(ticketItems, ticketOps) => <>{ticketItems.map(({ key: ticketKey, name: ticketName, ...ticketRest }) => <Row gutter={[12, 0]} key={ticketKey}>

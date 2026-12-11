@@ -322,7 +322,13 @@ function BookingDetailsPanel({
         <Descriptions.Item label={variant === "inquiries" ? "Message" : "Notes"}>{booking.notes ?? "—"}</Descriptions.Item>
         {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Inquiry submitted">{formatAdminDateTime(booking.inquirySubmittedAt)}</Descriptions.Item> : null}
         {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Customer question">{booking.inquiryMessage || "No question provided"}</Descriptions.Item> : null}
-        {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Selected add-ons">{booking.addOnSelections?.length ? `${booking.addOnSelections.length} selection${booking.addOnSelections.length === 1 ? "" : "s"}` : "None"}</Descriptions.Item> : null}
+        {variant === "bookings" && booking.addOnSelections?.length ? (
+          <Descriptions.Item label="Selected add-ons">
+            {booking.addOnSelections.map((selection) =>
+              `${selection.addOnId} — ${selection.ticketTypeId} × ${selection.quantity}`
+            ).join(", ")}
+          </Descriptions.Item>
+        ) : null}
         {variant === "bookings" && booking.inquirySubmittedAt ? <Descriptions.Item label="Inquiry notification">{booking.inquiryEmailError ? <Tag color="error">Failed</Tag> : booking.inquiryEmailSentAt ? <Tag color="success">Sent</Tag> : <Tag>Pending</Tag>}</Descriptions.Item> : null}
         <Descriptions.Item label="Created">{formatAdminDateTime(booking.createdAt)}</Descriptions.Item>
         <Descriptions.Item label="Updated">{formatAdminDateTime(booking.updatedAt)}</Descriptions.Item>

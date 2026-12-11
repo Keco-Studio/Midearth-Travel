@@ -54,6 +54,37 @@ const exploreContent = {
   ]),
 };
 
+test("detects whether a linked Homepage projection actually changed", async () => {
+  const selectionSync = await import(
+    "../src/lib/homepage-tour-selection-sync.ts"
+  ) as Record<string, unknown>;
+  const hasLinkedHomepageContentChanged =
+    selectionSync.hasLinkedHomepageContentChanged;
+
+  assert.equal(typeof hasLinkedHomepageContentChanged, "function");
+  if (typeof hasLinkedHomepageContentChanged !== "function") return;
+
+  const current = {
+    published_data: { selectedToursData: '["coast"]', title: "Top Picks" },
+    draft_data: { title: "Top Picks", selectedToursData: '["coast"]' },
+  };
+
+  assert.equal(
+    hasLinkedHomepageContentChanged(current, {
+      published_data: { title: "Top Picks", selectedToursData: '["coast"]' },
+      draft_data: { selectedToursData: '["coast"]', title: "Top Picks" },
+    }),
+    false,
+  );
+  assert.equal(
+    hasLinkedHomepageContentChanged(current, {
+      ...current,
+      published_data: { ...current.published_data, selectedToursData: "[]" },
+    }),
+    true,
+  );
+});
+
 test("syncs one Tour Library selection into both Homepage modules", () => {
   const linked = syncHomepageSelectionsFromTour({
     topPicksContent,

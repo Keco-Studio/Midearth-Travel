@@ -132,6 +132,21 @@
   gap: 1.5rem;
 }
 
+.itineraryBookingCta {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.itineraryBookingButton {
+  min-width: 13rem;
+}
+
+@media (max-width: 639px) {
+  .itineraryBookingButton {
+    width: 100%;
+  }
+}
+
 .introDescription {
   margin: 0;
   color: #4f4a42;
@@ -247,6 +262,11 @@
 
   .pdfDownloadSlot {
     grid-column: 2;
+    grid-row: 1;
+  }
+
+  .itineraryBookingCta {
+    grid-column: 1;
     grid-row: 1;
   }
 

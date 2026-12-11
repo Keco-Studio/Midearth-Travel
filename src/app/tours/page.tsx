@@ -1,7 +1,7 @@
 import { Footer } from "@/components/footer";
 import { TourListing } from "@/components/listing/tour-listing";
 import { categoryMeta } from "@/data/categories";
-import { filterToursForCategory } from "@/data/tour-filters";
+import { filterToursForCategory, getTourSearchQuery } from "@/data/tour-filters";
 import { loadPublishedTours } from "@/lib/supabase-tours";
 
 export const dynamic = "force-dynamic";
@@ -11,9 +11,13 @@ export const metadata = {
   description: categoryMeta.all.summary,
 };
 
-export default async function AllToursPage() {
+export default async function AllToursPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ query?: string | string[] }>;
+}) {
   const meta = categoryMeta.all;
-  const tours = await loadPublishedTours();
+  const [tours, { query }] = await Promise.all([loadPublishedTours(), searchParams]);
 
   return (
     <>
@@ -25,6 +29,7 @@ export default async function AllToursPage() {
         summary={meta.summary}
         image={meta.image}
         initialTours={filterToursForCategory(tours, "all")}
+        initialSearch={getTourSearchQuery(query)}
       />
       <Footer />
     </>

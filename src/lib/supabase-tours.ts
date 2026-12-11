@@ -5,9 +5,11 @@ import type { Tour } from "@/data/tours";
 import { createStorageObjectPath } from "@/lib/inline-image-upload";
 import type { BookingConfirmationTour } from "@/lib/booking-confirmation-delivery";
 import {
+  loadHomepagePublicToursWithRequest,
   loadPublishedPublicToursWithRequest,
   loadPublishedToursStrictWithRequest,
 } from "@/lib/published-content-loaders";
+import { fetchWithTimeout } from "@/lib/request-timeout";
 import { mergeTourRows, toTourRow, type TourRow } from "@/lib/tour-content";
 import { applyTourSlugOrder } from "@/lib/tour-order";
 import { validateTourEditorRecord } from "@/lib/tour-editor-state";
@@ -23,6 +25,10 @@ export async function loadAdminTours(): Promise<TourRecord[]> {
 
 export async function loadPublishedTours(): Promise<Tour[]> {
   return loadPublishedPublicToursWithRequest(supabaseJson);
+}
+
+export async function loadHomepageTours(): Promise<Tour[]> {
+  return loadHomepagePublicToursWithRequest(supabaseJson);
 }
 
 export function loadPublishedToursStrict(tourSlug: string): Promise<BookingConfirmationTour[]> {
@@ -174,7 +180,7 @@ async function supabaseJson<T>(
   init: RequestInit = {},
   config = getSupabaseConfig(),
 ): Promise<T> {
-  const response = await fetch(`${config.url}${path}`, {
+  const response = await fetchWithTimeout(`${config.url}${path}`, {
     ...init,
     headers: {
       apikey: config.key,

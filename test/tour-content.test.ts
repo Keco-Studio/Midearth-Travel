@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import postcss, { type Rule } from "postcss";
 import { tourSeeds } from "../src/data/cms-seed.ts";
 import { defaultTourNotIncluded, getTourNotIncluded, tours } from "../src/data/tours.ts";
 import {
@@ -239,6 +240,43 @@ test("wraps standalone tour introductions in a content card", () => {
   );
 
   assert.match(detailSource, /className=\{styles\.descriptionCard\}/);
+});
+
+test("places the additional booking CTA beside the PDF row and before the itinerary", () => {
+  const detailSource = readFileSync(
+    new URL("../src/components/tour/tour-detail.tsx", import.meta.url),
+    "utf8",
+  );
+  const ctaIndex = detailSource.indexOf("styles.itineraryBookingCta");
+  const pdfIndex = detailSource.indexOf("styles.pdfDownloadSlot");
+  const mainIndex = detailSource.indexOf("styles.overviewMain");
+  const itineraryIndex = detailSource.indexOf("styles.dayByDaySection");
+
+  assert.ok(ctaIndex >= 0, "missing the itinerary booking CTA");
+  assert.ok(ctaIndex < pdfIndex, "booking CTA and PDF must occupy the top grid row");
+  assert.ok(ctaIndex < mainIndex, "booking CTA must not offset the itinerary content");
+  assert.ok(ctaIndex < itineraryIndex, "booking CTA must appear before Day by day");
+  assert.match(detailSource.slice(ctaIndex, itineraryIndex), /bookThisTour/);
+  assert.doesNotMatch(detailSource.slice(ctaIndex, itineraryIndex), /phoneHref/);
+
+  const css = readFileSync(
+    new URL("../src/components/tour/tour-detail.module.css", import.meta.url),
+    "utf8",
+  );
+  const root = postcss.parse(css);
+  let desktopCta: Rule | undefined;
+  root.walkRules(".itineraryBookingCta", (rule) => {
+    if (rule.parent?.type === "atrule") desktopCta = rule;
+  });
+
+  assert.ok(desktopCta, "expected desktop CTA grid placement");
+  const declarations = new Map(
+    desktopCta.nodes
+      .filter((node) => node.type === "decl")
+      .map((node) => [node.prop, node.value]),
+  );
+  assert.equal(declarations.get("grid-column"), "1");
+  assert.equal(declarations.get("grid-row"), "1");
 });
 
 test("does not invent an introduction when CMS description is a day-by-day itinerary", () => {
