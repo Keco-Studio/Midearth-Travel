@@ -54,7 +54,83 @@ test("converts only complete legacy dates and does not guess missing years", () 
   assert.deepEqual(parseLegacyTourDepartures("July 3, July 17", ""), []);
 });
 
+test("converts a complete Chinese-only legacy entry", () => {
+  assert.deepEqual(parseLegacyTourDepartures("", "2027 年 7 月 3 日"), [
+    {
+      id: "legacy-2027-07-03",
+      date: "2027-07-03",
+      status: "accepting",
+      statusVisible: true,
+    },
+  ]);
+});
+
+test("abandons legacy conversion when any discrete entry is unresolved", () => {
+  assert.deepEqual(
+    parseLegacyTourDepartures("July 3, 2027\nAugust 14", ""),
+    [],
+  );
+  assert.deepEqual(
+    parseLegacyTourDepartures("February 30, 2027", ""),
+    [],
+  );
+});
+
+test("rejects multiple dates or a range inside one legacy entry", () => {
+  assert.deepEqual(
+    parseLegacyTourDepartures(
+      "July 3, 2027 and August 14, 2027",
+      "",
+    ),
+    [],
+  );
+  assert.deepEqual(
+    parseLegacyTourDepartures("July 3, 2027 - July 17", ""),
+    [],
+  );
+  assert.deepEqual(
+    parseLegacyTourDepartures("July 3, 2027 and August 14", ""),
+    [],
+  );
+  assert.deepEqual(
+    parseLegacyTourDepartures("", "2027 年 7 月 3 日、8 月 14 日"),
+    [],
+  );
+});
+
+test("merges localized entries by date while keeping sold-out status entry-scoped", () => {
+  assert.deepEqual(
+    parseLegacyTourDepartures(
+      "July 3, 2027\nAugust 14, 2027",
+      "2027 年 7 月 3 日\n2027 年 8 月 14 日（售罄）",
+    ),
+    [
+      {
+        id: "legacy-2027-07-03",
+        date: "2027-07-03",
+        status: "accepting",
+        statusVisible: true,
+      },
+      {
+        id: "legacy-2027-08-14",
+        date: "2027-08-14",
+        status: "soldOut",
+        statusVisible: true,
+      },
+    ],
+  );
+});
+
 test("requires a valid complete date and limited-seat count", () => {
   assert.match(validateTourDepartureSchedule([{ id: "x", date: "", status: "accepting", statusVisible: true }]) ?? "", /complete date/i);
   assert.match(validateTourDepartureSchedule([{ id: "x", date: "2027-07-03", status: "limited", statusVisible: true, remainingSeats: -1 }]) ?? "", /remaining seats/i);
+});
+
+test("rejects duplicate structured departure dates with an actionable error", () => {
+  const error = validateTourDepartureSchedule([
+    { id: "open", date: "2027-07-03", status: "accepting", statusVisible: true },
+    { id: "sold", date: "2027-07-03", status: "soldOut", statusVisible: true },
+  ]);
+
+  assert.match(error ?? "", /duplicate departure date.*2027-07-03/i);
 });

@@ -5,6 +5,7 @@ import { loadPublishedTours } from "@/lib/supabase-tours";
 import { loadPublishedHomeModules } from "@/lib/supabase-home-content";
 import { getHomeModule } from "@/lib/home-content";
 import { getPublishedHotSalePromotions } from "@/lib/hot-sales";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +37,9 @@ export default async function TourPage({ params }: Props) {
   ).find((entry) => entry.tourSlug === slug);
 
   return (
-    <>
+    <div className={styles.tourDetailPage}>
       <TourDetail tour={tour} promotion={promotion} />
       <Footer />
-    </>
+    </div>
   );
 }

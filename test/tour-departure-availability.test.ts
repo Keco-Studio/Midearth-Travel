@@ -5,6 +5,7 @@ import {
   isBookableTourDeparture,
   requireBookableTourDeparture,
 } from "../src/lib/tour-departure-availability.ts";
+import { parseLegacyTourDepartures } from "../src/lib/tour-departures.ts";
 
 const structured = [
   { id: "open", date: "2027-07-03", status: "accepting" as const, statusVisible: true },
@@ -142,4 +143,33 @@ test("rejects a sold-out or unknown departure before booking persistence", () =>
     () => requireBookableTourDeparture("8 月 15 日", options),
     /available departure/i,
   );
+});
+
+test("retains every legacy booking option when automatic conversion is incomplete", () => {
+  const legacyDepartures = ["July 3, 2027", "August 14"];
+  const schedule = parseLegacyTourDepartures(legacyDepartures.join("\n"), "");
+
+  const options = getTourDepartureOptions(
+    "en",
+    schedule,
+    legacyDepartures,
+    [],
+  );
+
+  assert.deepEqual(
+    options.map((option) => option.value),
+    legacyDepartures,
+  );
+});
+
+test("fails closed when duplicate structured dates bypass persistence validation", () => {
+  const duplicateSchedule = [
+    { id: "open", date: "2027-07-03", status: "accepting" as const, statusVisible: true },
+    { id: "sold", date: "2027-07-03", status: "soldOut" as const, statusVisible: true },
+  ];
+
+  const options = getTourDepartureOptions("en", duplicateSchedule, [], []);
+
+  assert.deepEqual(options, []);
+  assert.equal(isBookableTourDeparture("2027-07-03", options), false);
 });

@@ -1,0 +1,5 @@
+@media (max-width: 767px) {
+  .tourDetailPage {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}

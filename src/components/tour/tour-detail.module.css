@@ -469,10 +469,6 @@
   .inclusionGrid {
     grid-template-columns: 1fr;
   }
-
-  .tourPage {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-  }
 }
 
 .includedHead,

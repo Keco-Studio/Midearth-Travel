@@ -164,6 +164,26 @@ test("tour editor uses structured departure rows and keeps actions available", (
   assert.ok(actionsIndex >= 0 && actionsIndex < firstSectionIndex);
 });
 
+test("legacy departure migration notice renders both stored values read-only", () => {
+  const noticeStart = editorSource.indexOf(
+    '<Alert\n              className="cms-tour-editor-legacy-departures"',
+  );
+  const noticeEnd = editorSource.indexOf("/>", noticeStart);
+  assert.ok(noticeStart >= 0 && noticeEnd > noticeStart);
+
+  const noticeSource = editorSource.slice(noticeStart, noticeEnd);
+  assert.match(noticeSource, /The existing dates remain published/);
+  assert.match(
+    noticeSource,
+    /<pre[^>]*>\{tour\.departures\}<\/pre>/,
+  );
+  assert.match(
+    noticeSource,
+    /<pre[^>]*>\{tour\.localizedDepartures\}<\/pre>/,
+  );
+  assert.doesNotMatch(noticeSource, /dangerouslySetInnerHTML/);
+});
+
 const adminCss = readFileSync(
   new URL("../src/app/admin/admin.css", import.meta.url),
   "utf8",

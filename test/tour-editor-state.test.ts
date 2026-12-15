@@ -217,3 +217,22 @@ test("normalizes structured departures before an editor update is saved", () => 
     ["early", "late"],
   );
 });
+
+test("rejects duplicate departure dates before an editor update is saved", () => {
+  const record = mapTravelToursToRecords()[0];
+  const validation = validateTourEditorRecord({
+    ...record,
+    departureSchedule: [
+      { id: "open", date: "2027-07-03", status: "accepting", statusVisible: true },
+      { id: "sold", date: "2027-07-03", status: "soldOut", statusVisible: true },
+    ],
+  });
+
+  assert.equal(validation.ok, false);
+  if (!validation.ok) {
+    assert.match(
+      validation.errors.departureSchedule ?? "",
+      /duplicate departure date.*2027-07-03/i,
+    );
+  }
+});

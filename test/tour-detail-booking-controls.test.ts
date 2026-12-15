@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const detail = readFileSync(
@@ -18,6 +18,17 @@ const statusCss = readFileSync(
   new URL("../src/components/tour/departure-status.module.css", import.meta.url),
   "utf8",
 );
+const detailRoute = readFileSync(
+  new URL("../src/app/tours/[slug]/page.tsx", import.meta.url),
+  "utf8",
+);
+const detailRouteCssUrl = new URL(
+  "../src/app/tours/[slug]/page.module.css",
+  import.meta.url,
+);
+const detailRouteCss = existsSync(detailRouteCssUrl)
+  ? readFileSync(detailRouteCssUrl, "utf8")
+  : "";
 
 test("detail renders one status list and persistent booking controls", () => {
   assert.match(detail, /<DepartureStatusList/);
@@ -61,13 +72,17 @@ test("stretches the desktop sidebar across the itinerary grid row", () => {
   );
 });
 
-test("reserves mobile booking-bar clearance on the wrapper containing the final CTA", () => {
+test("reserves mobile booking-bar clearance after the route footer", () => {
   assert.match(
-    detail,
-    /<main\s+className=\{cn\([\s\S]*?styles\.tourPage[\s\S]*?\)\}>/,
+    detailRoute,
+    /<div className=\{styles\.tourDetailPage\}>[\s\S]*<TourDetail[\s\S]*<Footer \/>[\s\S]*<\/div>/,
   );
   assert.match(
+    detailRouteCss,
+    /@media \(max-width:\s*767px\)[\s\S]*\.tourDetailPage\s*\{[^}]*padding-bottom:\s*calc\(4\.5rem\s*\+\s*env\(safe-area-inset-bottom\)\);/,
+  );
+  assert.doesNotMatch(
     detailCss,
-    /@media \(max-width:\s*767px\)[\s\S]*\.tourPage\s*\{[^}]*padding-bottom:\s*calc\(4\.5rem\s*\+\s*env\(safe-area-inset-bottom\)\);/,
+    /padding-bottom:\s*calc\(4\.5rem\s*\+\s*env\(safe-area-inset-bottom\)\);/,
   );
 });

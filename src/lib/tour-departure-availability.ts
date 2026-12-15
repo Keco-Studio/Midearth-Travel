@@ -4,6 +4,7 @@ import {
   getTourDepartureStatusLabel,
   isTourDepartureBookable,
   isTourDepartureInquiry,
+  validateTourDepartureSchedule,
 } from "./tour-departures.ts";
 
 export type TourDepartureOption = {
@@ -24,6 +25,8 @@ export function getTourDepartureOptions(
   localizedDepartures: readonly string[],
 ): TourDepartureOption[] {
   if (schedule && schedule.length > 0) {
+    if (validateTourDepartureSchedule(schedule) !== null) return [];
+
     return schedule.map((departure) => {
       const bookable = isTourDepartureBookable(departure);
       const inquiry = isTourDepartureInquiry(departure);

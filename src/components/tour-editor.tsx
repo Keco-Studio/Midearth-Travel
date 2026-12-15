@@ -358,7 +358,26 @@ export function TourEditor({
               type="info"
               showIcon
               message="Legacy departure dates need migration"
-              description="The existing dates remain published until you add complete dates below. Create structured rows with the date picker to manage availability."
+              description={
+                <div className="cms-tour-editor-legacy-departure-content">
+                  <p>
+                    The existing dates remain published until you add complete dates below.
+                    Create structured rows with the date picker to manage availability.
+                  </p>
+                  {tour.departures ? (
+                    <div>
+                      <strong>Stored English departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.departures}</pre>
+                    </div>
+                  ) : null}
+                  {tour.localizedDepartures ? (
+                    <div>
+                      <strong>Stored Chinese departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.localizedDepartures}</pre>
+                    </div>
+                  ) : null}
+                </div>
+              }
             />
           ) : null}
           <Form.List name="departureSchedule">

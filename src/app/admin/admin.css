@@ -771,6 +771,23 @@
   margin-bottom: 20px;
 }
 
+.cms-tour-editor .cms-tour-editor-legacy-departure-content {
+  display: grid;
+  gap: 12px;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departure-content p {
+  margin: 0;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-value {
+  margin: 4px 0 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .cms-tour-editor .cms-tour-departure-list {
   display: grid;
   gap: 12px;

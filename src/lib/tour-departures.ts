@@ -8,7 +8,10 @@ type TourLanguage = "en" | "zh";
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ENGLISH_COMPLETE_DATE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})\b/giu;
-const CHINESE_COMPLETE_DATE = /\b(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\b/gu;
+const CHINESE_COMPLETE_DATE = /(?<!\d)(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日(?!\d)/gu;
+const ENGLISH_DATE_FRAGMENT = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b/iu;
+const CHINESE_DATE_FRAGMENT = /(?:(?:\d{4}\s*年\s*)?\d{1,2}\s*月\s*)?\d{1,2}\s*日/u;
+const LEGACY_DATE_RANGE = /(?:-|–|—|\bto\b|至|到)\s*(?:(?:January|February|March|April|May|June|July|August|September|October|November|December)\b|\d{1,4}(?:\s*(?:年|月|日)|\b))/iu;
 const SOLD_OUT_PATTERN = /\bsold\s*out\b|售罄/iu;
 const monthNumbers = new Map([
   ["january", 1], ["february", 2], ["march", 3], ["april", 4],
@@ -40,15 +43,24 @@ export function validateTourDepartureSchedule(value: unknown): string | null {
   if (!Array.isArray(value)) return "Departure schedule must be a list.";
 
   const ids = new Set<string>();
+  const dates = new Set<string>();
   for (const departure of value) {
     if (!isRecord(departure) || typeof departure.id !== "string" || !departure.id.trim()) {
       return "Each departure requires an identifier.";
     }
     if (ids.has(departure.id)) return "Each departure requires a unique identifier.";
     ids.add(departure.id);
-    if (typeof departure.date !== "string" || !getUtcDateParts(departure.date)) {
+    const dateParts = typeof departure.date === "string"
+      ? getUtcDateParts(departure.date)
+      : null;
+    if (!dateParts) {
       return "Each departure requires a valid complete date.";
     }
+    const normalizedDate = toIsoDate(dateParts.year, dateParts.month, dateParts.day) as string;
+    if (dates.has(normalizedDate)) {
+      return `Duplicate departure date ${normalizedDate}. Remove the duplicate row or choose a different date.`;
+    }
+    dates.add(normalizedDate);
     if (!isTourDepartureStatus(departure.status)) return "Each departure requires a valid status.";
     if (typeof departure.statusVisible !== "boolean") return "Each departure requires status visibility.";
     if (
@@ -69,9 +81,13 @@ export function validateTourDepartureSchedule(value: unknown): string | null {
 }
 
 export function parseLegacyTourDepartures(english: string, chinese: string): TourDeparture[] {
+  const englishDepartures = parseEnglishLegacyDates(english);
+  const chineseDepartures = parseChineseLegacyDates(chinese);
+  if (englishDepartures === null || chineseDepartures === null) return [];
+
   const departures = [
-    ...parseEnglishLegacyDates(english),
-    ...parseChineseLegacyDates(chinese),
+    ...englishDepartures,
+    ...chineseDepartures,
   ];
   const byDate = new Map<string, TourDeparture>();
 
@@ -113,19 +129,51 @@ export function isTourDepartureInquiry(departure: TourDeparture): boolean {
   return departure.status === "inquiry";
 }
 
-function parseEnglishLegacyDates(value: string): TourDeparture[] {
-  return [...value.matchAll(ENGLISH_COMPLETE_DATE)].flatMap((match) => {
+function parseEnglishLegacyDates(value: string): TourDeparture[] | null {
+  return parseLegacyEntries(value, (entry) => {
+    const matches = [...entry.matchAll(ENGLISH_COMPLETE_DATE)];
+    if (matches.length !== 1) return null;
+
+    const match = matches[0];
+    if (LEGACY_DATE_RANGE.test(entry) || hasAdditionalDateFragment(entry, match)) return null;
     const month = monthNumbers.get(match[1].toLocaleLowerCase("en"));
     const date = month ? toIsoDate(Number(match[3]), month, Number(match[2])) : null;
-    return date ? [legacyDeparture(date, lineContaining(value, match.index ?? 0))] : [];
+    return date ? legacyDeparture(date, entry) : null;
   });
 }
 
-function parseChineseLegacyDates(value: string): TourDeparture[] {
-  return [...value.matchAll(CHINESE_COMPLETE_DATE)].flatMap((match) => {
+function parseChineseLegacyDates(value: string): TourDeparture[] | null {
+  return parseLegacyEntries(value, (entry) => {
+    const matches = [...entry.matchAll(CHINESE_COMPLETE_DATE)];
+    if (matches.length !== 1) return null;
+
+    const match = matches[0];
+    if (LEGACY_DATE_RANGE.test(entry) || hasAdditionalDateFragment(entry, match)) return null;
     const date = toIsoDate(Number(match[1]), Number(match[2]), Number(match[3]));
-    return date ? [legacyDeparture(date, lineContaining(value, match.index ?? 0))] : [];
+    return date ? legacyDeparture(date, entry) : null;
   });
+}
+
+function parseLegacyEntries(
+  value: string,
+  parseEntry: (entry: string) => TourDeparture | null,
+): TourDeparture[] | null {
+  const departures: TourDeparture[] = [];
+  const entries = value.split(/\r\n?|\n/u).map((entry) => entry.trim()).filter(Boolean);
+
+  for (const entry of entries) {
+    const departure = parseEntry(entry);
+    if (!departure) return null;
+    departures.push(departure);
+  }
+
+  return departures;
+}
+
+function hasAdditionalDateFragment(entry: string, match: RegExpMatchArray): boolean {
+  const start = match.index ?? 0;
+  const remainder = `${entry.slice(0, start)} ${entry.slice(start + match[0].length)}`;
+  return ENGLISH_DATE_FRAGMENT.test(remainder) || CHINESE_DATE_FRAGMENT.test(remainder);
 }
 
 function legacyDeparture(date: string, context: string): TourDeparture {
@@ -135,12 +183,6 @@ function legacyDeparture(date: string, context: string): TourDeparture {
     status: SOLD_OUT_PATTERN.test(context) ? "soldOut" : "accepting",
     statusVisible: true,
   };
-}
-
-function lineContaining(value: string, index: number): string {
-  const start = value.lastIndexOf("\n", index) + 1;
-  const end = value.indexOf("\n", index);
-  return value.slice(start, end === -1 ? value.length : end);
 }
 
 function toIsoDate(year: number, month: number, day: number): string | null {

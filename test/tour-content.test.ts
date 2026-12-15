@@ -199,6 +199,16 @@ test("maps the structured departure schedule to public tours", () => {
   assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
 });
 
+test("does not publish a partial schedule from unresolved legacy departures", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures: "July 3, 2027\nAugust 14",
+    localizedDepartures: "",
+  });
+
+  assert.deepEqual(mapped.departureSchedule, []);
+});
+
 test("ignores legacy room price fields in public tour data", () => {
   const legacy = {
     ...seed,
