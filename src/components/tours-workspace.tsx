@@ -424,8 +424,14 @@ export function ToursWorkspace({
               rowKey="slug"
               search={false}
               options={{ density: true, setting: true, reload: false }}
-              pagination={false}
+              pagination={{
+                defaultPageSize: 20,
+                pageSizeOptions: [10, 20, 50],
+                showSizeChanger: true,
+                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
+              }}
               scroll={{ x: 1080 }}
+              sticky={{ offsetHeader: 92 }}
               toolBarRender={() => [
                 <Button
                   key="new-tour"

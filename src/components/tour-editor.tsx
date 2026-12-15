@@ -8,6 +8,7 @@ import {
   UploadOutlined,
 } from "@ant-design/icons";
 import {
+  Alert,
   App,
   Button,
   Col,
@@ -24,8 +25,10 @@ import {
   Select,
 } from "antd";
 import { useMemo, useState } from "react";
+import type { FormInstance, FormListFieldData } from "antd";
 import type { ReactNode } from "react";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { PageHeaderActionsPortal } from "@/components/page-header-actions";
 import {
   applyDestinationCategoryAssignments,
   resolveTourDestinationCategoryIds,
@@ -34,10 +37,19 @@ import type { DestinationCategory } from "@/lib/destination-categories";
 import { destinationCategorySeeds } from "@/lib/destination-categories";
 import { validateInlineImageFile } from "@/lib/inline-image-upload";
 import {
+  ADMISSION_PRICE_FIELDS,
+  createAdmissionPriceRow,
+  fromAdmissionPriceFormRows,
+  toAdmissionPriceFormRows,
+} from "@/lib/admission-prices";
+import type { AdmissionPriceField } from "@/lib/admission-prices";
+import {
   EXPLORE_MONTH_KEYS,
   EXPLORE_MONTH_LABELS,
 } from "@/lib/explore-by-month";
+import { createTourDeparture } from "@/lib/tour-departures";
 import type { TourRecord } from "@/types/cms";
+import type { TourDepartureStatus } from "@/types/tour-departure";
 
 type TourEditorProps = {
   tour: TourRecord;
@@ -46,6 +58,8 @@ type TourEditorProps = {
   onUpdate: (tour: TourRecord) => void;
   onImageUpload: (file: File) => Promise<string>;
 };
+
+const TOUR_EDITOR_FORM_ID = "cms-tour-editor-form";
 
 const statusOptions = [
   { value: "published", label: "Published" },
@@ -61,12 +75,31 @@ const exploreMonthOptions = [
   })),
 ];
 
+const departureStatusOptions: { value: TourDepartureStatus; label: string }[] = [
+  { value: "accepting", label: "Accepting bookings" },
+  { value: "limited", label: "Limited seats" },
+  { value: "soldOut", label: "Sold out" },
+  { value: "upcoming", label: "Coming soon" },
+  { value: "inquiry", label: "Inquiries welcome" },
+];
+
 const requiredRules = {
   title: [{ required: true, whitespace: true, message: "Enter an English title" }],
   slug: [{ required: true, whitespace: true, message: "Enter a slug" }],
   duration: [{ required: true, whitespace: true, message: "Enter an English duration" }],
   tourType: [{ required: true, whitespace: true, message: "Enter a tour type" }],
 };
+
+const admissionPriceColumns: ReadonlyArray<{
+  field: AdmissionPriceField;
+  label: string;
+}> = [
+  { field: "infantPriceCents", label: "Infant (0–3)" },
+  { field: "childPriceCents", label: "Child (4–13)" },
+  { field: "youthPriceCents", label: "Youth (14–17)" },
+  { field: "adultPriceCents", label: "Adult (18–64)" },
+  { field: "seniorPriceCents", label: "Senior (65+)" },
+];
 
 function defaultTicketTypes(category: "activity" | "meal" | "service_fee") {
   const labels = category === "activity"
@@ -85,6 +118,9 @@ export function TourEditor({
   const { message } = App.useApp();
   const [form] = Form.useForm<TourRecord>();
   const hotSaleEnabled = Form.useWatch("specialDeals", form);
+  const departureSchedule = Form.useWatch("departureSchedule", form) as
+    | TourRecord["departureSchedule"]
+    | undefined;
   const [imagePreview, setImagePreview] = useState(tour.image || "/file.svg");
   const [pdfFileName, setPdfFileName] = useState(tour.pdfFileName);
   const [galleryImages, setGalleryImages] = useState(() =>
@@ -98,6 +134,7 @@ export function TourEditor({
     () => ({
       ...tour,
       hideRoomSelection: tour.hideRoomSelection ?? false,
+      admissionPrices: toAdmissionPriceFormRows(tour.admissionPrices ?? []),
       addOns: (tour.addOns ?? []).map((item) => ({
         ...item,
         ticketTypes: item.ticketTypes.map((ticket) => ({
@@ -221,6 +258,7 @@ export function TourEditor({
     const merged: TourRecord = {
       ...tour,
       ...values,
+      admissionPrices: fromAdmissionPriceFormRows(values.admissionPrices ?? []),
       addOns,
       pdfFileName,
       galleryImages: galleryImages.join("\n"),
@@ -241,8 +279,23 @@ export function TourEditor({
 
   return (
     <div className="cms-tour-editor">
+      <PageHeaderActionsPortal>
+        <div className="cms-tour-editor-actions">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
+            type="primary"
+            htmlType="submit"
+            form={TOUR_EDITOR_FORM_ID}
+            className="cms-primary-action"
+          >
+            Update
+          </Button>
+        </div>
+      </PageHeaderActionsPortal>
+
       <Form<TourRecord>
         className="cms-tour-editor-form"
+        id={TOUR_EDITOR_FORM_ID}
         form={form}
         layout="vertical"
         initialValues={initialValues}
@@ -333,17 +386,56 @@ export function TourEditor({
         </EditorSection>
 
         <EditorSection title="Schedule and highlights">
+          {tour.departureSchedule === undefined && (tour.departures || tour.localizedDepartures) ? (
+            <Alert
+              className="cms-tour-editor-legacy-departures"
+              type="info"
+              showIcon
+              message="Legacy departure dates need migration"
+              description={
+                <div className="cms-tour-editor-legacy-departure-content">
+                  <p>
+                    The existing dates remain published until you add complete dates below.
+                    Create structured rows with the date picker to manage availability.
+                  </p>
+                  {tour.departures ? (
+                    <div>
+                      <strong>Stored English departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.departures}</pre>
+                    </div>
+                  ) : null}
+                  {tour.localizedDepartures ? (
+                    <div>
+                      <strong>Stored Chinese departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.localizedDepartures}</pre>
+                    </div>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : null}
+          <Form.List name="departureSchedule">
+            {(fields, { add, remove }) => (
+              <div className="cms-tour-departure-list">
+                {fields.map((field) => (
+                  <DepartureEditorRow
+                    field={field}
+                    form={form}
+                    key={field.key}
+                    onRemove={() => remove(field.name)}
+                    status={departureSchedule?.[field.name]?.status}
+                  />
+                ))}
+                <Button
+                  type="dashed"
+                  onClick={() => add(createTourDeparture(`departure-${Date.now()}`))}
+                >
+                  Add departure
+                </Button>
+              </div>
+            )}
+          </Form.List>
           <Row gutter={[16, 0]}>
-            <Col xs={24} lg={12}>
-              <Form.Item name="departures" label="Departure dates (English)">
-                <Input.TextArea rows={3} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} lg={12}>
-              <Form.Item name="localizedDepartures" label="Departure dates (Chinese)">
-                <Input.TextArea rows={3} />
-              </Form.Item>
-            </Col>
             <Col xs={24} lg={12}>
               <Form.Item name="highlights" label="Highlights (English)">
                 <Input.TextArea rows={4} />
@@ -473,6 +565,101 @@ export function TourEditor({
               <Form.Item name="localizedAdmissions" label="Admissions (Chinese)">
                 <Input.TextArea rows={3} />
               </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.List name="admissionPrices"
+                rules={[{
+                  validator: async (_, rows: Array<Record<string, unknown>> = []) => {
+                    const hasEmptyPriceRow = rows.some((row) =>
+                      !ADMISSION_PRICE_FIELDS.some(
+                        (field) => row?.[field] !== null && row?.[field] !== undefined,
+                      ),
+                    );
+                    if (hasEmptyPriceRow) {
+                      throw new Error("Enter at least one price for every attraction or activity");
+                    }
+                  },
+                }]}
+              >
+                {(fields, admissionPriceOps, { errors }) => (
+                  <div className="cms-admission-price-editor">
+                    <div className="cms-admission-price-scroll" tabIndex={0}>
+                      <table className="cms-admission-price-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Name (English)</th>
+                            <th scope="col">Name (Chinese)</th>
+                            {admissionPriceColumns.map((column) => (
+                              <th scope="col" key={column.field}>{column.label}</th>
+                            ))}
+                            <th scope="col"><span className="sr-only">Actions</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {fields.map(({ key, name }) => (
+                            <tr key={key}>
+                              <td>
+                                <Form.Item name={[name, "id"]} hidden><Input /></Form.Item>
+                                <Form.Item
+                                  name={[name, "name"]}
+                                  rules={[{ required: true, whitespace: true, message: "Enter an English name" }]}
+                                >
+                                  <Input aria-label="Attraction name (English)" />
+                                </Form.Item>
+                              </td>
+                              <td>
+                                <Form.Item
+                                  name={[name, "localizedName"]}
+                                  rules={[{ required: true, whitespace: true, message: "Enter a Chinese name" }]}
+                                >
+                                  <Input
+                                    aria-label="Attraction name (Chinese)"
+                                    lang="zh-CN"
+                                    className="font-zh"
+                                  />
+                                </Form.Item>
+                              </td>
+                              {admissionPriceColumns.map((column) => (
+                                <td key={column.field}>
+                                  <Form.Item
+                                    name={[name, column.field]}
+                                    rules={[{ type: "number", min: 0, message: "Enter a valid CAD price" }]}
+                                  >
+                                    <InputNumber
+                                      aria-label={`${column.label} price in CAD`}
+                                      min={0}
+                                      precision={2}
+                                      step={0.01}
+                                      prefix="$"
+                                    />
+                                  </Form.Item>
+                                </td>
+                              ))}
+                              <td>
+                                <Button
+                                  danger
+                                  aria-label="Remove admission item"
+                                  icon={<DeleteOutlined />}
+                                  onClick={() => admissionPriceOps.remove(name)}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <Form.ErrorList errors={errors} />
+                    <Button
+                      type="dashed"
+                      onClick={() => admissionPriceOps.add(
+                        createAdmissionPriceRow(`admission-${Date.now()}`),
+                      )}
+                    >
+                      Add attraction / activity
+                    </Button>
+                  </div>
+                )}
+              </Form.List>
             </Col>
             <Col xs={24} lg={12}>
               <Form.Item name="cancellation" label="Cancellation (English)">
@@ -716,13 +903,65 @@ export function TourEditor({
           </Row>
         </EditorSection>
 
-        <div className="cms-tour-editor-actions">
-          <Button onClick={onCancel}>Cancel</Button>
-          <Button type="primary" htmlType="submit" className="cms-primary-action">
-            Update
-          </Button>
-        </div>
       </Form>
+    </div>
+  );
+}
+
+function DepartureEditorRow({
+  field,
+  form,
+  onRemove,
+  status,
+}: {
+  field: FormListFieldData;
+  form: FormInstance<TourRecord>;
+  onRemove: () => void;
+  status?: TourDepartureStatus;
+}) {
+  const { name } = field;
+
+  return (
+    <div className="cms-tour-departure-row">
+      <Form.Item name={[name, "id"]} hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item
+        name={[name, "date"]}
+        label="Departure date"
+        rules={[{ required: true, message: "Select a complete departure date" }]}
+      >
+        <Input type="date" />
+      </Form.Item>
+      <Form.Item
+        name={[name, "statusVisible"]}
+        label="Show status"
+        valuePropName="checked"
+      >
+        <Switch checkedChildren="Yes" unCheckedChildren="No" />
+      </Form.Item>
+      <Form.Item name={[name, "status"]} label="Booking status">
+        <Select
+          options={departureStatusOptions}
+          onChange={(nextStatus: TourDepartureStatus) => {
+            if (nextStatus === "limited" && form.getFieldValue(["departureSchedule", name, "remainingSeats"]) === undefined) {
+              form.setFieldValue(["departureSchedule", name, "remainingSeats"], 10);
+            }
+          }}
+        />
+      </Form.Item>
+      {status === "limited" ? (
+        <Form.Item
+          name={[name, "remainingSeats"]}
+          label="Remaining seats"
+          rules={[{ required: true, type: "number", min: 0, message: "Enter remaining seats" }]}
+        >
+          <InputNumber min={0} precision={0} style={{ width: "100%" }} />
+        </Form.Item>
+      ) : null}
+      <Button danger icon={<DeleteOutlined />} onClick={onRemove} aria-label="Remove departure">
+        Remove
+      </Button>
     </div>
   );
 }

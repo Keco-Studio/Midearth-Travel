@@ -1,0 +1,131 @@
+.section {
+  --admission-content-inset: 1.25rem;
+
+  margin-top: 1.5rem;
+  overflow: hidden;
+  border: 1px solid #e8e2d4;
+  border-radius: 20px;
+  background: #fdfaf4;
+}
+
+.heading {
+  margin: 0;
+  padding: 1.5rem var(--admission-content-inset);
+  color: #163530;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.scroller {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-top: 1px solid #e8e2d4;
+}
+
+.scroller:focus-visible {
+  outline: 3px solid #2f6f5e;
+  outline-offset: -3px;
+}
+
+.table {
+  width: 100%;
+  min-width: 1040px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #24211c;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  padding: 1rem 1.125rem;
+  border-bottom: 1px solid #e8e2d4;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: #163530;
+  background: #f3ede1;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 18rem;
+  padding-left: var(--admission-content-inset);
+  text-align: left;
+  box-shadow: 1px 0 0 #ddd4c4;
+}
+
+.table thead th:first-child {
+  z-index: 3;
+  background: #f3ede1;
+}
+
+.table tbody th {
+  background: #fdfaf4;
+  font-weight: 650;
+}
+
+.table td {
+  background: #fdfaf4;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child th,
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (min-width: 640px) {
+  .section {
+    --admission-content-inset: 2rem;
+  }
+
+  .heading {
+    padding: 2rem var(--admission-content-inset);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section {
+    --admission-content-inset: 3rem;
+
+    margin-top: 2rem;
+  }
+
+  .heading {
+    padding: 2.5rem var(--admission-content-inset) 2rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .section {
+    --admission-content-inset: 1rem;
+
+    border-radius: 16px;
+  }
+
+  .heading {
+    padding: 1.25rem var(--admission-content-inset);
+  }
+
+  .table th,
+  .table td {
+    padding: 0.875rem 1rem;
+  }
+
+  .table th:first-child {
+    width: 13rem;
+  }
+}

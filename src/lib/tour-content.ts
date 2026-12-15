@@ -7,6 +7,8 @@ import { resolveTourDestinationCategoryIds } from "./tour-destination-categories
 import { validateTourEditorRecord } from "./tour-editor-state.ts";
 import { orderTourRecords } from "./tour-order.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
+import { normalizeAdmissionPriceRows } from "./admission-prices.ts";
+import { normalizeTourDepartureSchedule, parseLegacyTourDepartures } from "./tour-departures.ts";
 
 export type TourRow = {
   slug: string;
@@ -39,6 +41,7 @@ const emptyTourDetailFields = {
   localizedTourType: "",
   admissions: "",
   localizedAdmissions: "",
+  admissionPrices: [],
   cancellation: "",
   localizedCancellation: "",
   importantNotice: "",
@@ -151,8 +154,12 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
   const descriptionHtml = resolvePublicDescriptionHtml(record, base, seed);
   const highlights = splitList(record.highlights);
   const localizedHighlights = splitList(record.localizedHighlights);
-  const departures = splitList(record.departures);
-  const localizedDepartures = splitList(record.localizedDepartures);
+  const departures = splitDepartureEntries(record.departures);
+  const localizedDepartures = splitDepartureEntries(record.localizedDepartures);
+  const departureSchedule =
+    record.departureSchedule === undefined
+      ? parseLegacyTourDepartures(record.departures, record.localizedDepartures)
+      : normalizeTourDepartureSchedule(record.departureSchedule);
   const included = splitList(record.included);
   const localizedIncluded = splitList(record.localizedIncluded);
   const notIncluded = splitList(record.notIncluded);
@@ -212,6 +219,7 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
     departures: departures.length > 0 ? departures : undefined,
     localizedDepartures:
       localizedDepartures.length > 0 ? localizedDepartures : undefined,
+    departureSchedule,
     highlights: highlights.length > 0 ? highlights : undefined,
     localizedHighlights:
       localizedHighlights.length > 0 ? localizedHighlights : undefined,
@@ -237,6 +245,10 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
         : {}),
     },
     policies: policies.length > 0 ? policies : undefined,
+    admissionPrices:
+      record.admissionPrices.length > 0
+        ? normalizeAdmissionPriceRows(record.admissionPrices)
+        : undefined,
     included,
     localizedIncluded:
       localizedIncluded.length > 0 ? localizedIncluded : undefined,
@@ -276,12 +288,18 @@ export function normalizeStoredTour(
     hideRoomSelection: storedData.hideRoomSelection ?? fallback?.hideRoomSelection ?? false,
     fares: { ...emptyFareFields, ...fallback?.fares, ...storedData.fares },
     addOns: normalizeTourAddOns(storedData.addOns ?? fallback?.addOns ?? []),
+    admissionPrices: normalizeAdmissionPriceRows(
+      storedData.admissionPrices ?? fallback?.admissionPrices ?? [],
+    ),
     essentials: {
       ...emptyEssentialFields,
       ...fallback?.essentials,
       ...storedData.essentials,
     },
   } as TourRecord;
+  if (!Object.hasOwn(storedData, "departureSchedule")) {
+    delete candidate.departureSchedule;
+  }
   const validation = validateTourEditorRecord(candidate);
   return validation.ok ? validation.value : fallback ? cloneTourRecord(fallback) : null;
 }
@@ -291,6 +309,8 @@ function cloneTourRecord(record: TourRecord): TourRecord {
     ...record,
     essentials: { ...record.essentials },
     fares: { ...record.fares },
+    departureSchedule: record.departureSchedule?.map((departure) => ({ ...departure })),
+    admissionPrices: normalizeAdmissionPriceRows(record.admissionPrices),
     addOns: normalizeTourAddOns(record.addOns),
   };
 }
@@ -298,6 +318,16 @@ function cloneTourRecord(record: TourRecord): TourRecord {
 function splitList(value: string): string[] {
   return value
     .split(/[,\n]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+const LEGACY_DEPARTURE_COMMA_SEPARATOR = /,\s*(?=(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b)/iu;
+
+function splitDepartureEntries(value: string): string[] {
+  return value
+    .split(/\r\n?|\n/u)
+    .flatMap((line) => line.split(LEGACY_DEPARTURE_COMMA_SEPARATOR))
     .map((entry) => entry.trim())
     .filter(Boolean);
 }

@@ -6,6 +6,10 @@ const editorSource = readFileSync(
   new URL("../src/components/tour-editor.tsx", import.meta.url),
   "utf8",
 );
+const adminShellSource = readFileSync(
+  new URL("../src/components/admin-shell.tsx", import.meta.url),
+  "utf8",
+);
 
 const sectionTitles = [
   "Tour information",
@@ -81,6 +85,42 @@ test("tour editor exposes all persisted tour detail fields", () => {
   }
 });
 
+test("tour editor maintains a fixed-age admission price table below admission notes", () => {
+  const englishNotes = editorSource.indexOf('name="admissions"');
+  const chineseNotes = editorSource.indexOf('name="localizedAdmissions"');
+  const table = editorSource.indexOf('<Form.List name="admissionPrices"');
+
+  assert.ok(englishNotes >= 0 && chineseNotes > englishNotes && table > chineseNotes);
+
+  for (const label of [
+    "Infant (0–3)",
+    "Child (4–13)",
+    "Youth (14–17)",
+    "Adult (18–64)",
+    "Senior (65+)",
+  ]) {
+    assert.ok(editorSource.includes(label), `missing fixed column ${label}`);
+  }
+
+  assert.match(editorSource, /Add attraction \/ activity/);
+  assert.match(editorSource, /createAdmissionPriceRow/);
+  assert.match(editorSource, /admissionPriceOps\.remove/);
+  assert.doesNotMatch(editorSource, /Add age category/);
+});
+
+test("admission price editor is horizontally usable at narrow widths", () => {
+  for (const selector of [
+    ".cms-admission-price-editor",
+    ".cms-admission-price-scroll",
+    ".cms-admission-price-table",
+  ]) {
+    assert.ok(adminCss.includes(selector), `missing ${selector}`);
+  }
+
+  assert.match(adminCss, /\.cms-admission-price-scroll\s*\{[\s\S]*?overflow-x:\s*auto;/);
+  assert.match(adminCss, /\.cms-admission-price-table\s*\{[\s\S]*?min-width:/);
+});
+
 test("tour editor assigns at most one Explore by Month month", () => {
   assert.match(editorSource, /name="exploreMonth"/);
   assert.match(editorSource, /Not shown/);
@@ -151,6 +191,48 @@ test("tour editor exposes only presentational layout hooks", () => {
   }
 });
 
+test("tour editor uses structured departure rows and keeps actions available", () => {
+  assert.match(editorSource, /<Form\.List name="departureSchedule">/);
+  assert.match(editorSource, /type="date"/);
+  assert.match(editorSource, /name=\{\[name, "statusVisible"\]\}/);
+  assert.match(editorSource, /name=\{\[name, "status"\]\}/);
+  assert.match(editorSource, /name=\{\[name, "remainingSeats"\]\}/);
+  assert.doesNotMatch(editorSource, /name="localizedDepartures"/);
+
+  const actionsIndex = editorSource.indexOf('className="cms-tour-editor-actions"');
+  const firstSectionIndex = editorSource.indexOf('<EditorSection title="Tour information">');
+  assert.ok(actionsIndex >= 0 && actionsIndex < firstSectionIndex);
+});
+
+test("tour editor watches the departure list through a static form path", () => {
+  assert.match(editorSource, /Form\.useWatch\("departureSchedule", form\)/);
+  assert.match(editorSource, /status=\{departureSchedule\?\.\[field\.name\]\?\.status\}/);
+  assert.doesNotMatch(
+    editorSource,
+    /Form\.useWatch\(\["departureSchedule",\s*name,\s*"status"\],\s*form\)/,
+  );
+});
+
+test("legacy departure migration notice renders both stored values read-only", () => {
+  const noticeStart = editorSource.indexOf(
+    '<Alert\n              className="cms-tour-editor-legacy-departures"',
+  );
+  const noticeEnd = editorSource.indexOf("/>", noticeStart);
+  assert.ok(noticeStart >= 0 && noticeEnd > noticeStart);
+
+  const noticeSource = editorSource.slice(noticeStart, noticeEnd);
+  assert.match(noticeSource, /The existing dates remain published/);
+  assert.match(
+    noticeSource,
+    /<pre[^>]*>\{tour\.departures\}<\/pre>/,
+  );
+  assert.match(
+    noticeSource,
+    /<pre[^>]*>\{tour\.localizedDepartures\}<\/pre>/,
+  );
+  assert.doesNotMatch(noticeSource, /dangerouslySetInnerHTML/);
+});
+
 const adminCss = readFileSync(
   new URL("../src/app/admin/admin.css", import.meta.url),
   "utf8",
@@ -172,4 +254,45 @@ test("tour editor styles are scoped and responsive", () => {
   assert.match(adminCss, /@media \(max-width: 575px\)/);
   assert.match(adminCss, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(adminCss, /background:\s*#c8953f/);
+});
+
+test("tour editor actions share the page-title row without wrapping", () => {
+  assert.match(adminShellSource, /<PageHeaderActionsTarget\s*\/>/);
+  assert.match(
+    editorSource,
+    /<PageHeaderActionsPortal>[\s\S]*?Cancel[\s\S]*?Update[\s\S]*?<\/PageHeaderActionsPortal>/,
+  );
+  assert.match(editorSource, /<Form<TourRecord>[\s\S]*?id=\{TOUR_EDITOR_FORM_ID\}/);
+  assert.match(
+    editorSource,
+    /htmlType="submit"[\s\S]*?form=\{TOUR_EDITOR_FORM_ID\}/,
+  );
+  assert.match(
+    adminCss,
+    /\.cms-page-header-actions,[\s\S]*?\.cms-page-header-workspace-actions,[\s\S]*?\.cms-tour-editor-actions\s*\{[^}]*flex-wrap:\s*nowrap;/,
+  );
+  assert.match(
+    adminCss,
+    /\.cms-page-header-actions,[\s\S]*?\.cms-page-header-workspace-actions,[\s\S]*?\.cms-tour-editor-actions\s*\{[^}]*white-space:\s*nowrap;/,
+  );
+  assert.doesNotMatch(adminCss, /\.cms-tour-editor \.cms-tour-editor-actions\s*\{[^}]*position:\s*sticky;/);
+});
+
+test("tour editor page header remains fixed below the CMS top bar", () => {
+  const fixedHeaderRule = adminCss.match(
+    /\.ant-pro-page-container-warp-page-header:has\([\s\S]*?\.cms-page-header-workspace-actions:not\(:empty\)[\s\S]*?\)\s*\{[^}]*\}/,
+  )?.[0];
+
+  assert.ok(fixedHeaderRule);
+  assert.match(fixedHeaderRule, /position:\s*sticky;/);
+  assert.match(fixedHeaderRule, /top:\s*56px;/);
+  assert.match(fixedHeaderRule, /z-index:\s*9;/);
+  assert.match(fixedHeaderRule, /padding-block:\s*4px 8px(?: !important)?;/);
+  assert.match(fixedHeaderRule, /background:\s*#f4f1ea;/);
+  assert.match(fixedHeaderRule, /border-bottom:\s*1px solid #e4ded1;/);
+  assert.doesNotMatch(fixedHeaderRule, /box-shadow:/);
+  assert.match(
+    adminCss,
+    /\.ant-pro-page-container-warp-page-header-heading:has\([\s\S]*?\.cms-page-header-workspace-actions:not\(:empty\)[\s\S]*?\)\s*\{[^}]*padding-block-start:\s*0(?: !important)?;/,
+  );
 });

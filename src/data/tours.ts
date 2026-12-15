@@ -1,5 +1,7 @@
 import type { TourAddOn } from "@/lib/tour-add-ons";
+import type { AdmissionPriceRow } from "@/lib/admission-prices";
 import { formatCadCents, parseCadPriceToCents } from "../lib/cad-price.ts";
+import type { TourDeparture } from "../types/tour-departure.ts";
 
 export type TourDay = {
   day: number;
@@ -46,6 +48,7 @@ export type Tour = {
   reviewCount?: number;
   departures?: string[];
   localizedDepartures?: string[];
+  departureSchedule?: TourDeparture[];
   departureCity?: string;
   localizedDepartureCity?: string;
   highlights?: string[];
@@ -62,6 +65,7 @@ export type Tour = {
     localizedEscortedCoach?: string;
   };
   policies?: TourPolicy[];
+  admissionPrices?: AdmissionPriceRow[];
   fares?: TourFare[];
   hideRoomSelection?: boolean;
   addOns?: TourAddOn[];

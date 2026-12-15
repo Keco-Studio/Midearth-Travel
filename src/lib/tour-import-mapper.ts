@@ -159,6 +159,7 @@ export function mapExcelRowToTourRecord(
     ),
     admissions: readString(lookup, "admissions"),
     localizedAdmissions: readString(lookup, "ChineseAdmissions", "chinese admissions"),
+    admissionPrices: [],
     cancellation: readString(lookup, "cancellation"),
     localizedCancellation: readString(lookup, "ChineseCancellation", "chinese cancellation"),
     importantNotice: readString(lookup, "importantNotice", "important notice"),

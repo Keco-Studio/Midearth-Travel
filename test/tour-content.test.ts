@@ -11,6 +11,8 @@ import {
   toTourRow,
   type TourRow,
 } from "../src/lib/tour-content.ts";
+import { getTourDepartureOptions } from "../src/lib/tour-departure-availability.ts";
+import { mapTravelToursToRecords } from "../src/lib/travel-data-mapper.ts";
 
 const seed = tourSeeds[0];
 
@@ -129,6 +131,16 @@ test("maps editable tour fields to public tours while retaining rich static deta
     highlights: "Coast, Mountains",
     departureCity: "Montreal",
     admissions: "Included as listed.",
+    admissionPrices: [{
+      id: "garden",
+      name: "Garden",
+      localizedName: "花园",
+      infantPriceCents: 0,
+      childPriceCents: 500,
+      youthPriceCents: null,
+      adultPriceCents: 2900,
+      seniorPriceCents: null,
+    }],
     cancellation: "30-day policy.",
     importantNotice: "Schedule may change.",
     included: "Coach transport\nHotels",
@@ -175,6 +187,7 @@ test("maps editable tour fields to public tours while retaining rich static deta
       wide: true,
     },
   ]);
+  assert.deepEqual(mapped.admissionPrices, record.admissionPrices);
   assert.equal(mapped.fares?.find((fare) => fare.label === "Double")?.price, "$999");
   assert.equal(mapped.hideRoomSelection, true);
   assert.equal("roomPriceCents" in mapped, false);
@@ -184,6 +197,105 @@ test("maps editable tour fields to public tours while retaining rich static deta
   assert.equal(mapped.hotSaleDescription, "Last minute departure");
   assert.equal(mapped.localizedHotSaleDescription, "即将成团");
   assert.deepEqual(mapped.itinerary, base.itinerary);
+});
+
+test("maps the structured departure schedule to public tours", () => {
+  const record = {
+    ...seed,
+    departureSchedule: [
+      { id: "d1", date: "2027-07-03", status: "limited" as const, statusVisible: true, remainingSeats: 4 },
+    ],
+  };
+
+  const mapped = mapTourRecordToPublicTour(record);
+
+  assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
+});
+
+test("keeps comma-separated travel record departures as separate booking options", () => {
+  const record = mapTravelToursToRecords().find(
+    ({ slug }) => slug === "maritime-provinces-and-gaspe",
+  );
+  assert.ok(record);
+
+  const mapped = mapTourRecordToPublicTour(record);
+  const options = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    options.map((option) => option.value),
+    ["July 11", "August 1", "August 15"],
+  );
+});
+
+test("preserves line-separated legacy departure values when conversion is incomplete", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures: "July 3, 2027\nAugust 14",
+    localizedDepartures: "2027 年 7 月 3 日\n8 月 14 日",
+  });
+
+  assert.deepEqual(mapped.departureSchedule, []);
+  const englishOptions = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+  const chineseOptions = getTourDepartureOptions(
+    "zh",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    englishOptions.map((option) => option.value),
+    ["July 3, 2027", "August 14"],
+  );
+  assert.deepEqual(
+    chineseOptions.map((option) => option.value),
+    ["2027 年 7 月 3 日", "8 月 14 日"],
+  );
+});
+
+test("splits same-line complete English dates without separating their years", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures: "July 3, 2027, August 14, 2027",
+    localizedDepartures: "",
+  });
+  const options = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    options.map((option) => option.value),
+    ["July 3, 2027", "August 14, 2027"],
+  );
+});
+
+test("normalizes every line ending without splitting a comma before a year", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures:
+      "  July 3, 2027  \r\n\r\nAugust 14\r September 5 \n October 10 ",
+    localizedDepartures: "",
+  });
+
+  assert.deepEqual(mapped.departures, [
+    "July 3, 2027",
+    "August 14",
+    "September 5",
+    "October 10",
+  ]);
 });
 
 test("ignores legacy room price fields in public tour data", () => {
@@ -213,6 +325,18 @@ test("omits policy and exclusion sections cleared in the CMS", () => {
   assert.equal(mapped.policies, undefined);
   assert.deepEqual(mapped.included, []);
   assert.deepEqual(mapped.notIncluded, []);
+});
+
+test("keeps legacy admission records compatible without rendering an empty table", () => {
+  const legacy = { ...seed } as Partial<typeof seed>;
+  delete legacy.admissionPrices;
+
+  const row = toTourRow(legacy as typeof seed);
+  const normalized = mergeTourRows([row]).find((record) => record.slug === seed.slug)!;
+  const mapped = mapTourRecordToPublicTour(normalized);
+
+  assert.deepEqual(normalized.admissionPrices, []);
+  assert.equal(mapped.admissionPrices, undefined);
 });
 
 test("hides the Included card when its editable list is empty", () => {
@@ -293,7 +417,7 @@ test("maps Chinese CMS day-by-day content to a localized itinerary", () => {
   const mapped = mapTourRecordToPublicTour({
     ...seed,
     localizedDescription:
-      "<p><strong>第 1 天：渥太华 - 里维耶尔迪卢普</strong> 清晨从渥太华出发。</p><p><strong>第 2 天：坎贝尔顿 - 佩尔塞</strong> 早餐后继续沿海旅行。</p>",
+      "<p><strong>第一天：渥太华 - 里维耶尔迪卢普</strong> 清晨从渥太华出发。</p><p><strong>第二天：坎贝尔顿 - 佩尔塞</strong> 早餐后继续沿海旅行。</p>",
   });
 
   assert.deepEqual(mapped.localizedItinerary, [

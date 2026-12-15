@@ -401,8 +401,53 @@
 
 .ant-pro-page-container-warp-page-header
   .ant-pro-page-container-warp-page-header-heading-extra {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+.cms-page-header-actions,
+.cms-page-header-workspace-actions,
+.cms-tour-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.cms-page-header-workspace-actions:empty {
+  display: none;
+}
+
+.ant-pro-page-container-warp-page-header:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) {
+  position: sticky;
+  top: 56px;
+  z-index: 9;
+  padding-block: 4px 8px !important;
+  border-bottom: 1px solid #e4ded1;
+  background: #f4f1ea;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) {
+  flex-wrap: nowrap !important;
+  padding-block-start: 0 !important;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-extra {
+  flex: 0 0 auto;
 }
 
 .cms-table-title-link {
@@ -433,17 +478,27 @@
   background: #fff;
 }
 
+.cms-synced-horizontal-scrollbar-shell {
+  position: sticky;
+  top: 56px;
+  z-index: 8;
+  width: 100%;
+  height: 36px;
+  padding: 12px 30px 8px;
+  background: #fff;
+  border-bottom: 1px solid #e4ded1;
+}
+
+.cms-synced-horizontal-scrollbar-shell[hidden] {
+  display: none;
+}
+
 .cms-synced-horizontal-scrollbar {
-  width: calc(100% - 60px);
+  width: 100%;
   height: 16px;
-  margin: 12px 30px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-gutter: stable;
-}
-
-.cms-synced-horizontal-scrollbar[hidden] {
-  display: none;
 }
 
 .cms-synced-horizontal-scrollbar-spacer {
@@ -528,6 +583,74 @@
 .cms-tour-editor .cms-tour-editor-section-body > :last-child,
 .cms-tour-editor .cms-tour-editor-section-body > :last-child .ant-form-item:last-child {
   margin-bottom: 0;
+}
+
+.cms-tour-editor .cms-admission-price-editor {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px;
+  border: 1px solid #e4ded1;
+  border-radius: 6px;
+  background: #fbfaf7;
+}
+
+.cms-tour-editor .cms-admission-price-scroll {
+  overflow-x: auto;
+  border: 1px solid #e4ded1;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.cms-tour-editor .cms-admission-price-scroll:focus-visible {
+  outline: 2px solid #2f6f5e;
+  outline-offset: 2px;
+}
+
+.cms-tour-editor .cms-admission-price-table {
+  width: 100%;
+  min-width: 1160px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cms-tour-editor .cms-admission-price-table th,
+.cms-tour-editor .cms-admission-price-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #ebe6dc;
+  text-align: left;
+  vertical-align: top;
+}
+
+.cms-tour-editor .cms-admission-price-table th {
+  color: #4a4438;
+  background: #f4f1ea;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.cms-tour-editor .cms-admission-price-table th:nth-child(-n + 2),
+.cms-tour-editor .cms-admission-price-table td:nth-child(-n + 2) {
+  width: 200px;
+}
+
+.cms-tour-editor .cms-admission-price-table th:last-child,
+.cms-tour-editor .cms-admission-price-table td:last-child {
+  width: 52px;
+  text-align: center;
+}
+
+.cms-tour-editor .cms-admission-price-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cms-tour-editor .cms-admission-price-table .ant-form-item {
+  margin-bottom: 0;
+}
+
+.cms-tour-editor .cms-admission-price-table .ant-input-number {
+  width: 100%;
 }
 
 .cms-tour-editor-description {
@@ -749,11 +872,49 @@
   padding-top: 0;
 }
 
-.cms-tour-editor .cms-tour-editor-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding-top: 8px;
+.cms-tour-editor .cms-tour-editor-legacy-departures {
+  margin-bottom: 20px;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departure-content {
+  display: grid;
+  gap: 12px;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departure-content p {
+  margin: 0;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-value {
+  margin: 4px 0 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cms-tour-editor .cms-tour-departure-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cms-tour-editor .cms-tour-departure-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) minmax(120px, 0.7fr) minmax(190px, 1fr) minmax(150px, 0.8fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4ded1;
+  background: #fff;
+}
+
+.cms-tour-editor .cms-tour-departure-row .ant-form-item {
+  margin-bottom: 0;
+}
+
+.cms-tour-editor .cms-tour-departure-row > .ant-btn {
+  margin-bottom: 4px;
 }
 
 .cms-inline-image-field {
@@ -779,6 +940,17 @@
   }
 }
 
+@media (max-width: 767px) {
+  .cms-tour-editor .cms-tour-departure-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cms-tour-editor .cms-tour-departure-row > .ant-btn {
+    width: 100%;
+    margin-bottom: 0;
+  }
+}
+
 @media (max-width: 575px) {
   .cms-tour-editor {
     padding-top: 0;
@@ -796,8 +968,9 @@
     margin-bottom: 16px;
   }
 
-  .cms-tour-editor .cms-tour-editor-actions .ant-btn {
-    flex: 1 1 0;
+  .cms-tour-editor .cms-admission-price-editor {
+    margin-inline: -4px;
+    padding: 10px;
   }
 
   .cms-rich-text-toolbar {

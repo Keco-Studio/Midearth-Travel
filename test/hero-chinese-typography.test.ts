@@ -23,11 +23,14 @@ function declarationsFor(selector: string): Map<string, string> {
   );
 }
 
-test("uses lighter, more open typography for the Chinese hero heading", () => {
+test("uses STXingkai only for the Chinese hero title", () => {
+  const baseTitle = declarationsFor(".titleMain");
   const title = declarationsFor(".titleMain:lang(zh)");
   const subtitle = declarationsFor(".subtitle:lang(zh)");
 
-  assert.match(title.get("font-family") ?? "", /ZCOOL XiaoWei/);
+  assert.equal(baseTitle.get("font-size"), "clamp(36px, 5vw, 60px)");
+  assert.equal(title.get("font-size"), "clamp(38px, 5.3vw, 64px)");
+  assert.match(title.get("font-family") ?? "", /STXingkai/);
   assert.equal(title.get("font-weight"), "400");
   assert.match(title.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);
 

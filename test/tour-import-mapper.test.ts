@@ -71,6 +71,7 @@ test("mapExcelRowToTourRecord maps workbook columns to TourRecord", () => {
   assert.equal(record?.vacationPackage, true);
   assert.equal(record?.exploreMonth, "");
   assert.equal(record?.travelNewsPackage, false);
+  assert.deepEqual(record?.admissionPrices, []);
 });
 
 test("parseItineraryFromRichText extracts day-by-day content", () => {
@@ -100,6 +101,18 @@ test("parseItineraryFromRichText extracts Chinese day-by-day content", () => {
       title: "坎贝尔顿 - 佩尔塞",
       description: "早餐后继续沿海旅行。",
     },
+  ]);
+});
+
+test("parseItineraryFromRichText accepts Chinese numeral day headings", () => {
+  const itinerary = parseItineraryFromRichText(
+    "<p><strong>第一天：加拿大 - 上海</strong></p><p>搭乘国际航班前往上海。</p><p><strong>第十天：上海 - 加拿大</strong></p><p>搭乘国际航班返回加拿大。</p><p><strong>第二十一天：返程</strong></p><p>结束行程。</p>",
+  );
+
+  assert.deepEqual(itinerary, [
+    { day: 1, title: "加拿大 - 上海", description: "搭乘国际航班前往上海。" },
+    { day: 10, title: "上海 - 加拿大", description: "搭乘国际航班返回加拿大。" },
+    { day: 21, title: "返程", description: "结束行程。" },
   ]);
 });
 

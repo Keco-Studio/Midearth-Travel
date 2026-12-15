@@ -23,6 +23,9 @@ import {
 } from "@/data/tours";
 import { TourDetailHeader } from "@/components/tour/tour-detail-header";
 import { TourPdfDownload } from "@/components/tour/tour-pdf-download";
+import { DepartureStatusList } from "@/components/tour/departure-status";
+import { TourBookingPanel } from "@/components/tour/tour-booking-panel";
+import { AdmissionPriceTable } from "@/components/tour/admission-price-table";
 import { useLang } from "@/context/lang-context";
 import { useSiteSettings } from "@/context/site-settings-context";
 import { getContactQuoteHref } from "@/lib/contact-prefill";
@@ -35,12 +38,7 @@ import {
 import { getLocalizedStaticText, getLocalizedTourList, getLocalizedTourValue } from "@/lib/localized-content";
 import { splitTourPolicyContent } from "@/lib/tour-policy-content";
 import { splitTourDescriptionContent } from "@/lib/tour-description-content";
-import { formatCadPrice } from "@/lib/cad-price";
-import {
-  getHotSaleDescription,
-  getHotSalePricePresentation,
-  type ResolvedHotSalePromotion,
-} from "@/lib/hot-sales";
+import type { ResolvedHotSalePromotion } from "@/lib/hot-sales";
 import styles from "@/components/tour/tour-detail.module.css";
 
 function PolicyIcon({ icon }: { icon?: TourPolicy["icon"] }) {
@@ -129,12 +127,6 @@ export function TourDetail({
   const introDescription = getTourIntroDescription(tour, lang);
   const introDescriptionHtml = getTourIntroDescriptionHtml(tour, lang);
   const itinerary = getTourDisplayItinerary(tour, lang);
-  const hotSalePrice = promotion
-    ? getHotSalePricePresentation(promotion)
-    : null;
-  const hotSaleDescription = promotion
-    ? getHotSaleDescription(promotion, lang)
-    : "";
 
   const bookingTourCode = tour.code
     ? lang === "zh"
@@ -205,17 +197,23 @@ export function TourDetail({
       <div className={styles.tourBody}>
         <div className="mx-auto max-w-7xl px-3 py-10 sm:px-6 sm:py-16 lg:px-8">
           <div className={styles.overviewBlock}>
-            <div className={styles.itineraryBookingCta}>
-              <Link
-                href={`/tours/${tour.slug}/book`}
-                className={cn(
-                  buttonVariants({ variant: "default" }),
-                  styles.itineraryBookingButton,
-                )}
-              >
-                {getLocalizedStaticText(lang, "bookThisTour")}
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
+            <div className={styles.departureBookingLead}>
+              <div className={styles.itineraryBookingCta}>
+                <Link
+                  href={`/tours/${tour.slug}/book`}
+                  className={cn(
+                    buttonVariants({ variant: "default" }),
+                    styles.itineraryBookingButton,
+                  )}
+                >
+                  {getLocalizedStaticText(lang, "bookThisTour")}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
+              <DepartureStatusList
+                departures={tour.departureSchedule ?? []}
+                lang={lang}
+              />
             </div>
 
             <div className={styles.pdfDownloadSlot}>
@@ -278,62 +276,42 @@ export function TourDetail({
                   </ol>
                 </section>
               ) : null}
+
+              {(included.length > 0 || notIncluded.length > 0) && (
+                <section className={styles.inclusionGrid}>
+                  {included.length > 0 && (
+                    <div className={styles.includedCard}>
+                      <div className={styles.includedHead}>{getLocalizedStaticText(lang, "included")}</div>
+                      <ul className={styles.includedList}>
+                        {included.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {notIncluded.length > 0 && (
+                    <div className={styles.notIncludedCard}>
+                      <div className={styles.notIncludedHead}>{getLocalizedStaticText(lang, "notIncluded")}</div>
+                      <ul className={styles.notIncludedList}>
+                        {notIncluded.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              )}
             </div>
 
             <aside className={styles.overviewAside}>
-              {included.length > 0 && (
-                <div className={styles.includedCard}>
-                  <div className={styles.includedHead}>{getLocalizedStaticText(lang, "included")}</div>
-                  <ul className={styles.includedList}>
-                    {included.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {notIncluded.length > 0 && (
-                <div className={styles.notIncludedCard}>
-                  <div className={styles.notIncludedHead}>{getLocalizedStaticText(lang, "notIncluded")}</div>
-                  <ul className={styles.notIncludedList}>
-                    {notIncluded.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {tour.policies && tour.policies.length > 0 && (
-                <section
-                  className={styles.policyList}
-                  aria-label={getLocalizedStaticText(lang, "policiesAndInformation")}
-                >
-                  {tour.policies.map((policy) => (
-                    <div
-                      key={policy.title}
-                      className="flex flex-col gap-6 rounded-xl border border-border bg-card py-6 shadow-sm"
-                    >
-                      <div className="px-6 pb-2">
-                        <div className="flex items-center gap-2 text-primary">
-                          <PolicyIcon icon={policy.icon} />
-                          <h3 className="text-base font-semibold">
-                            {getPolicyTitle(lang, policy)}
-                          </h3>
-                        </div>
-                      </div>
-                      <div className="px-6">
-                        <PolicyContent
-                          content={getLocalizedTourValue(
-                            lang,
-                            policy.localizedContent,
-                            policy.content,
-                          )}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </section>
-              )}
+              <TourBookingPanel
+                tour={tour}
+                promotion={promotion}
+                phoneHref={phoneHref}
+                phoneLabel={phoneLabel}
+                displayTitle={displayTitle}
+              />
 
               {tour.essentials && (
                 <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card py-0 shadow-lg">
@@ -408,88 +386,40 @@ export function TourDetail({
                 </div>
               )}
 
-              <div className="flex flex-col gap-0 overflow-hidden rounded-xl border border-border bg-card py-0 shadow-lg">
-                <div className="border-b border-border px-6 py-5">
-                  <h3 className="text-lg font-semibold">{getLocalizedStaticText(lang, "tourFares")}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {getLocalizedStaticText(lang, "perPerson")}
-                    {departureCity ? `, ${getLocalizedStaticText(lang, "from")} ${departureCity}` : ""}
-                  </p>
-                </div>
-
-                {promotion ? (
-                  <div className={styles.hotSaleOffer}>
-                    <span className={styles.hotSaleLabel}>
-                      {getLocalizedStaticText(lang, "hotSales")}
-                    </span>
-                    {hotSaleDescription ? (
-                      <strong>{hotSaleDescription}</strong>
-                    ) : null}
-                    {hotSalePrice?.salePrice ? (
-                      <div className={styles.hotSalePrices}>
-                        {hotSalePrice.originalPrice ? (
-                          <del>{hotSalePrice.originalPrice}</del>
-                        ) : null}
-                        <span>{hotSalePrice.salePrice}</span>
+              {tour.policies && tour.policies.length > 0 && (
+                <section
+                  className={styles.policyList}
+                  aria-label={getLocalizedStaticText(lang, "policiesAndInformation")}
+                >
+                  {tour.policies.map((policy) => (
+                    <div
+                      key={policy.title}
+                      className="flex flex-col gap-6 rounded-xl border border-border bg-card py-6 shadow-sm"
+                    >
+                      <div className="px-6 pb-2">
+                        <div className="flex items-center gap-2 text-primary">
+                          <PolicyIcon icon={policy.icon} />
+                          <h3 className="text-base font-semibold">
+                            {getPolicyTitle(lang, policy)}
+                          </h3>
+                        </div>
                       </div>
-                    ) : hotSalePrice?.originalPrice ? (
-                      <span className={styles.hotSaleNormalPrice}>
-                        {getLocalizedStaticText(lang, "from")} {hotSalePrice.originalPrice}
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {tour.fares && tour.fares.length > 0 ? (
-                  <table className="w-full text-sm">
-                    <tbody>
-                      {tour.fares.map((fare) => (
-                        <tr
-                          key={fare.label}
-                          className="border-b border-border last:border-0"
-                        >
-                          <th
-                            scope="row"
-                            className="px-6 py-3 text-left font-medium text-muted-foreground"
-                          >
-                            {fare.label}
-                          </th>
-                          <td className="px-6 py-3 text-right font-semibold tabular-nums">
-                            {formatCadPrice(fare.price)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="px-6 py-6 text-sm text-muted-foreground">
-                    {getLocalizedStaticText(lang, "callForQuote")}
-                  </div>
-                )}
-
-                <div className="border-t border-border px-6 py-4">
-                  <Link
-                    href={`/tours/${tour.slug}/book`}
-                    className={cn(
-                      buttonVariants({ variant: "default" }),
-                      "w-full",
-                    )}
-                  >
-                    {getLocalizedStaticText(lang, "bookThisTour")}
-                  </Link>
-                  <a
-                    href={phoneHref}
-                    className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "mt-3 w-full border-2",
-                    )}
-                  >
-                    {getLocalizedStaticText(lang, "call")} {phoneLabel}
-                  </a>
-                </div>
-              </div>
+                      <div className="px-6">
+                        <PolicyContent
+                          content={getLocalizedTourValue(
+                            lang,
+                            policy.localizedContent,
+                            policy.content,
+                          )}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              )}
             </aside>
           </div>
+          <AdmissionPriceTable rows={tour.admissionPrices ?? []} lang={lang} />
         </div>
       </div>
 

@@ -12,14 +12,16 @@ export function SyncedHorizontalScroller({
   targetSelector = ".ant-table-content, .ant-table-body",
 }: SyncedHorizontalScrollerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const scrollbarShellRef = useRef<HTMLDivElement>(null);
   const topScrollerRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
+    const scrollbarShell = scrollbarShellRef.current;
     const topScroller = topScrollerRef.current;
     const spacer = spacerRef.current;
-    if (!root || !topScroller || !spacer) return;
+    if (!root || !scrollbarShell || !topScroller || !spacer) return;
 
     let tableScroller: HTMLElement | null = null;
 
@@ -47,12 +49,12 @@ export function SyncedHorizontalScroller({
     function measure() {
       connectTableScroller();
       if (!tableScroller) {
-        topScroller!.hidden = true;
+        scrollbarShell!.hidden = true;
         return;
       }
 
       spacer!.style.width = `${tableScroller.scrollWidth}px`;
-      topScroller!.hidden = tableScroller.scrollWidth <= tableScroller.clientWidth + 1;
+      scrollbarShell!.hidden = tableScroller.scrollWidth <= tableScroller.clientWidth + 1;
       syncFromTable();
     }
 
@@ -77,14 +79,19 @@ export function SyncedHorizontalScroller({
   return (
     <div className="cms-synced-horizontal-scroll" ref={rootRef}>
       <div
-        aria-label="Tour table horizontal scroll"
-        className="cms-synced-horizontal-scrollbar"
+        className="cms-synced-horizontal-scrollbar-shell"
         hidden
-        ref={topScrollerRef}
-        role="region"
-        tabIndex={0}
+        ref={scrollbarShellRef}
       >
-        <div className="cms-synced-horizontal-scrollbar-spacer" ref={spacerRef} />
+        <div
+          aria-label="Tour table horizontal scroll"
+          className="cms-synced-horizontal-scrollbar"
+          ref={topScrollerRef}
+          role="region"
+          tabIndex={0}
+        >
+          <div className="cms-synced-horizontal-scrollbar-spacer" ref={spacerRef} />
+        </div>
       </div>
       {children}
     </div>

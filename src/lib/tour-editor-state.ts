@@ -3,6 +3,14 @@ import { resolveTourDestinationCategoryIds } from "./tour-destination-categories
 import { normalizeRichText } from "./rich-text-content.ts";
 import { isExploreMonthKey } from "./explore-by-month.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
+import {
+  normalizeAdmissionPriceRows,
+  validateAdmissionPriceRows,
+} from "./admission-prices.ts";
+import {
+  normalizeTourDepartureSchedule,
+  validateTourDepartureSchedule,
+} from "./tour-departures.ts";
 
 export const TOUR_EDITOR_STORAGE_KEY = "midearth-cms.tour-editor.v1";
 
@@ -12,10 +20,11 @@ export type TourEditorStorage = {
 };
 
 type RequiredTourField = "title" | "slug" | "region" | "duration" | "tourType";
+type TourEditorErrorField = RequiredTourField | "departureSchedule" | "admissionPrices";
 
 export type TourEditorValidation =
   | { ok: true; value: TourRecord }
-  | { ok: false; errors: Partial<Record<RequiredTourField, string>> };
+  | { ok: false; errors: Partial<Record<TourEditorErrorField, string>> };
 
 const stringFields = [
   "slug",
@@ -69,8 +78,13 @@ const booleanFields = [
 const emptyStorage = (): TourEditorStorage => ({ version: 1, records: [] });
 
 export function validateTourEditorRecord(record: TourRecord): TourEditorValidation {
+  const departureScheduleError =
+    record.departureSchedule === undefined
+      ? null
+      : validateTourDepartureSchedule(record.departureSchedule);
   const value = trimTourRecord(record);
-  const errors: Partial<Record<RequiredTourField, string>> = {};
+  const errors: Partial<Record<TourEditorErrorField, string>> = {};
+  const admissionPricesError = validateAdmissionPriceRows(record.admissionPrices);
 
   if (!value.title) errors.title = "Enter an English title";
   if (!value.slug) errors.slug = "Enter a slug";
@@ -79,6 +93,8 @@ export function validateTourEditorRecord(record: TourRecord): TourEditorValidati
   }
   if (!value.duration) errors.duration = "Enter an English duration";
   if (!value.tourType) errors.tourType = "Select a tour type";
+  if (departureScheduleError) errors.departureSchedule = departureScheduleError;
+  if (admissionPricesError) errors.admissionPrices = admissionPricesError;
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };
 }
@@ -135,6 +151,8 @@ export function buildTourEditorStorage(
         image: current.image.startsWith("blob:") ? source.image : current.image,
         essentials: { ...current.essentials },
         fares: { ...current.fares },
+        departureSchedule: current.departureSchedule?.map((departure) => ({ ...departure })),
+        admissionPrices: normalizeAdmissionPriceRows(current.admissionPrices),
         addOns: current.addOns?.map((item) => ({ ...item, ticketTypes: item.ticketTypes.map((ticket) => ({ ...ticket })) })),
       };
     }),
@@ -198,12 +216,20 @@ function trimTourRecord(record: TourRecord): TourRecord {
     localizedDepartureCity: safeTrim(record.localizedDepartureCity),
     departures: safeTrim(record.departures),
     localizedDepartures: safeTrim(record.localizedDepartures),
+    ...(record.departureSchedule === undefined
+      ? {}
+      : {
+          departureSchedule: normalizeTourDepartureSchedule(record.departureSchedule),
+          departures: "",
+          localizedDepartures: "",
+        }),
     highlights: safeTrim(record.highlights),
     localizedHighlights: safeTrim(record.localizedHighlights),
     description: normalizeRichText(record.description ?? ""),
     localizedDescription: normalizeRichText(record.localizedDescription ?? ""),
     admissions: safeTrim(record.admissions),
     localizedAdmissions: safeTrim(record.localizedAdmissions),
+    admissionPrices: normalizeAdmissionPriceRows(record.admissionPrices),
     cancellation: safeTrim(record.cancellation),
     localizedCancellation: safeTrim(record.localizedCancellation),
     importantNotice: safeTrim(record.importantNotice),
@@ -283,6 +309,8 @@ function isTourRecord(value: unknown): value is TourRecord {
     isFareFields(value.fares) &&
     (value.hideRoomSelection === undefined || typeof value.hideRoomSelection === "boolean") &&
     (value.addOns === undefined || Array.isArray(value.addOns)) &&
+    (value.admissionPrices === undefined || validateAdmissionPriceRows(value.admissionPrices) === null) &&
+    (value.departureSchedule === undefined || validateTourDepartureSchedule(value.departureSchedule) === null) &&
     isEssentialFields(value.essentials) &&
     Array.isArray(value.destinationCategoryIds) &&
     value.destinationCategoryIds.every((entry) => typeof entry === "string")
