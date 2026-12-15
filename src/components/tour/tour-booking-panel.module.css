@@ -1,9 +1,56 @@
-.panel {
+.compactPanel,
+.farePanel {
   overflow: hidden;
   border: 1px solid #ded5c5;
   border-radius: 1rem;
   background: #fdfaf4;
   box-shadow: 0 0.7rem 2rem rgba(42, 34, 20, 0.1);
+}
+
+.compactPanel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 1.25rem;
+}
+
+.compactPrice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.compactPriceLabel {
+  color: #746d62;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.compactPriceValue {
+  color: #163530;
+  font-size: clamp(1.75rem, 2.5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.compactControls {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .heading {
@@ -27,20 +74,9 @@
 }
 
 .heading p,
-.startingPrice span,
 .mobilePrice span {
   color: #746d62;
   font-size: 0.72rem;
-}
-
-.startingPrice {
-  display: grid;
-  text-align: right;
-}
-
-.startingPrice strong {
-  color: #163530;
-  font-size: 1.05rem;
 }
 
 .hotSaleOffer {
@@ -119,7 +155,7 @@
   font-size: 0.875rem;
 }
 
-.controls {
+.fareActions {
   display: grid;
   gap: 0.75rem;
   padding: 1rem 1.5rem 1.5rem;
@@ -127,26 +163,24 @@
 }
 
 .selectLabel {
-  display: grid;
-  gap: 0.45rem;
-  color: #4f4a42;
-  font-size: 0.78rem;
-  font-weight: 700;
+  display: block;
 }
 
 .selectLabel select {
   width: 100%;
   min-height: 2.75rem;
-  border: 1px solid #bcb3a5;
+  border: 1px solid #9ea7a2;
   border-radius: 0.6rem;
   background: #fff;
   padding: 0 2.25rem 0 0.75rem;
   color: #24211c;
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 500;
 }
 
 .selectLabel select:focus-visible,
+.compactPhone:focus-visible,
 .phoneAction:focus-visible,
 .primaryAction:focus-visible,
 .mobilePhone:focus-visible,
@@ -159,6 +193,21 @@
 .phoneAction {
   width: 100%;
   min-height: 2.75rem;
+}
+
+.compactPhone {
+  justify-self: center;
+  color: #292620;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.compactPhone:hover {
+  color: #163530;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .phoneAction {
@@ -175,13 +224,18 @@
 }
 
 @media (min-width: 1024px) {
-  .panel {
+  .compactPanel {
     position: sticky;
-    top: 7rem;
+    top: 5.5rem;
+    z-index: 2;
   }
 }
 
 @media (max-width: 767px) {
+  .compactPanel {
+    display: none;
+  }
+
   .mobileBar {
     position: fixed;
     right: 0;

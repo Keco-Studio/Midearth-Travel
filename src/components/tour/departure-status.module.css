@@ -1,94 +1,83 @@
 .schedule {
-  width: min(100%, 38rem);
-  overflow: hidden;
-  border: 1px solid #ded5c5;
-  border-radius: 1rem;
-  background: #fdfaf4;
-  box-shadow: 0 0.35rem 1.4rem rgba(42, 34, 20, 0.06);
-}
-
-.title {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e8e2d4;
-  color: #5f594f;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 .list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row {
+.item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.25rem;
-  padding: 0.65rem 1rem;
-  border-bottom: 1px solid #eee8dc;
-}
-
-.row:last-child {
-  border-bottom: 0;
-}
-
-.date {
-  color: #292620;
-  font-size: 0.92rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  min-width: 0;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.5rem;
   flex: 0 0 auto;
-  min-height: 1.75rem;
-  padding: 0.28rem 0.7rem;
-  border: 1px solid currentColor;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.95rem;
+  border: 0;
   border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.15;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  line-height: 1.2;
   text-align: center;
 }
 
+.date {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.status {
+  font-weight: 750;
+}
+
+.dateOnly {
+  background: #eeeae2;
+  color: #4f4a42;
+}
+
 .accepting {
-  background: #e6f4ec;
-  color: #196b48;
+  background: #dff3e8;
+  color: #1b704d;
 }
 
 .limited {
-  background: #fff0d6;
-  color: #9a5700;
+  background: #ffe7ca;
+  color: #995000;
 }
 
 .soldOut {
-  background: #f9e3df;
-  color: #a4352b;
+  background: #ffdeda;
+  color: #a52e2e;
 }
 
 .upcoming {
-  background: #e6eef7;
-  color: #315f8e;
+  background: #e9eceb;
+  color: #303735;
 }
 
 .inquiry {
-  background: #eee7f6;
-  color: #654789;
+  background: #eeeae2;
+  color: #4f4a42;
 }
 
 @media (max-width: 479px) {
-  .row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.45rem;
+  .badge {
+    max-width: 100%;
+    min-height: 2.25rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
   }
 }

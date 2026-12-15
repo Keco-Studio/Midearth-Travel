@@ -4,6 +4,7 @@ import test from "node:test";
 type CadPriceModule = {
   formatCadAmount?: (amount: number) => string;
   formatCadPrice?: (value: string) => string;
+  formatCompactCadPrice?: (value: string) => string;
   formatCadCents?: (cents: number) => string;
   parseCadPriceToCents?: (value: string) => number | null;
   formatCurrencyAmount?: (amount: number, currency: string, locale?: string) => string;
@@ -44,4 +45,14 @@ test("parses complete legacy fare strings without accepting mixed copy", async (
   assert.equal(parseCadPriceToCents("CAD $969.50"), 96950);
   assert.equal(parseCadPriceToCents("from $969"), null);
   assert.equal(parseCadPriceToCents("Call for quote"), null);
+});
+
+test("formats the compact booking-card price like the approved reference", async () => {
+  const { formatCompactCadPrice } = await loadCadPriceModule();
+  assert.equal(typeof formatCompactCadPrice, "function");
+  if (!formatCompactCadPrice) return;
+
+  assert.equal(formatCompactCadPrice("CAD $969.00"), "$969");
+  assert.equal(formatCompactCadPrice("$1,299.50"), "$1,299.50");
+  assert.equal(formatCompactCadPrice("Call for quote"), "Call for quote");
 });

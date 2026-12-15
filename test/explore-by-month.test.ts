@@ -9,6 +9,7 @@ import {
   selectTourForExploreDestination,
   serializeMonthEntries,
 } from "../src/lib/explore-by-month.ts";
+import * as exploreByMonthModule from "../src/lib/explore-by-month.ts";
 
 test("combines all months in stable order and deduplicates linked tours", () => {
   const destinations = combineExploreMonthDestinations([
@@ -56,19 +57,19 @@ test("combines all months in stable order and deduplicates linked tours", () => 
   assert.deepEqual(destinations.map((entry) => entry.tourSlug), ["a", "b"]);
 });
 
-test("initializes the all-month panel before real month panels", () => {
+test("keeps the all-month panel first and selected by default when enabled", () => {
   const popularSource = readFileSync(
     new URL("../src/components/listing/popular-by-month.tsx", import.meta.url),
     "utf8",
   );
 
-  assert.match(popularSource, /useState\("all"\)/);
+  assert.match(popularSource, /showAllMonths\s*\?\s*"all"/);
   assert.match(popularSource, /month:\s*"all"/);
   assert.match(popularSource, /getLocalizedStaticText\(lang,\s*"allMonths"\)/);
   assert.ok(popularSource.indexOf('month: "all"') < popularSource.indexOf("...source"));
 });
 
-test("uses the localized all-month label while keeping abbreviated real month tabs", () => {
+test("uses localized labels for the all-month and real-month tabs", () => {
   const popularSource = readFileSync(
     new URL("../src/components/listing/popular-by-month.tsx", import.meta.url),
     "utf8",
@@ -76,8 +77,41 @@ test("uses the localized all-month label while keeping abbreviated real month ta
 
   assert.match(
     popularSource,
-    /item\.month === "all" \? item\.label : item\.month/,
+    /item\.month === "all" \? item\.label : getExploreMonthTabLabel\(item\.month, lang\)/,
   );
+});
+
+test("localizes every month tab when the public language changes", () => {
+  const getExploreMonthTabLabel = (
+    exploreByMonthModule as unknown as {
+      getExploreMonthTabLabel?: (month: string, lang: "en" | "zh") => string;
+    }
+  ).getExploreMonthTabLabel;
+
+  assert.equal(typeof getExploreMonthTabLabel, "function");
+  if (!getExploreMonthTabLabel) return;
+
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  assert.deepEqual(months.map((month) => getExploreMonthTabLabel(month, "en")), months);
+  assert.deepEqual(
+    months.map((month) => getExploreMonthTabLabel(month, "zh")),
+    ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"],
+  );
+});
+
+test("homepage starts from January without an all-month tab", () => {
+  const homepageSource = readFileSync(
+    new URL("../src/components/explore-by-month-section.tsx", import.meta.url),
+    "utf8",
+  );
+  const popularSource = readFileSync(
+    new URL("../src/components/listing/popular-by-month.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(homepageSource, /showAllMonths=\{false\}/);
+  assert.match(popularSource, /showAllMonths\s*=\s*true/);
+  assert.match(popularSource, /showAllMonths\s*\?\s*\[/);
 });
 
 test("retains a Chinese monthly destination description", () => {

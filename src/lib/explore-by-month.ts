@@ -40,6 +40,21 @@ export const EXPLORE_MONTH_LABELS: Record<ExploreMonthKey, string> = {
   Dec: "December",
 };
 
+const EXPLORE_MONTH_LABELS_ZH: Record<ExploreMonthKey, string> = {
+  Jan: "一月",
+  Feb: "二月",
+  Mar: "三月",
+  Apr: "四月",
+  May: "五月",
+  Jun: "六月",
+  Jul: "七月",
+  Aug: "八月",
+  Sep: "九月",
+  Oct: "十月",
+  Nov: "十一月",
+  Dec: "十二月",
+};
+
 export type ExploreTourLookup = Tour;
 
 type ParseMonthEntriesOptions = {
@@ -130,6 +145,11 @@ export function isExploreMonthKey(value: unknown): value is ExploreMonthKey {
   return typeof value === "string" && EXPLORE_MONTH_KEYS.includes(
     value as ExploreMonthKey,
   );
+}
+
+export function getExploreMonthTabLabel(month: string, lang: "en" | "zh"): string {
+  if (!isExploreMonthKey(month)) return month;
+  return lang === "zh" ? EXPLORE_MONTH_LABELS_ZH[month] : month;
 }
 
 export function findExploreMonthForTour(

@@ -51,6 +51,7 @@ export function ExploreByMonthSection({
           subtitle={subtitle}
           months={months}
           tours={tours}
+          showAllMonths={false}
         />
       </div>
     </section>
