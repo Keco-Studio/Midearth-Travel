@@ -12,7 +12,10 @@ import { useSiteSettings } from "@/context/site-settings-context";
 import { useLang } from "@/context/lang-context";
 import { getConfiguredContactHref } from "@/lib/tour-content-audit";
 import { getLocalizedStaticText } from "@/lib/localized-content";
-import { resolveExploreByMonthEntries } from "@/lib/explore-by-month";
+import {
+  combineExploreMonthDestinations,
+  resolveExploreByMonthEntries,
+} from "@/lib/explore-by-month";
 import styles from "./browse-sections.module.css";
 
 type PopularByMonthProps = {
@@ -48,11 +51,19 @@ export function PopularByMonth({
     { requireTourMatch },
   );
   const source = resolvedSource;
-  const [selectedMonth, setSelectedMonth] = useState(source[0]?.month ?? "");
-  const active = source.some((month) => month.month === selectedMonth)
+  const panels = [
+    {
+      month: "all",
+      label: getLocalizedStaticText(lang, "allMonths"),
+      destinations: combineExploreMonthDestinations(source),
+    },
+    ...source,
+  ];
+  const [selectedMonth, setSelectedMonth] = useState("all");
+  const active = panels.some((month) => month.month === selectedMonth)
     ? selectedMonth
-    : source[0]?.month ?? "";
-  const activeMonth = source.find((m) => m.month === active) ?? source[0];
+    : panels[0]?.month ?? "";
+  const activeMonth = panels.find((m) => m.month === active) ?? panels[0];
   const panel = activeMonth ?? { month: "", label: "", destinations: [] };
 
   return (
@@ -64,7 +75,7 @@ export function PopularByMonth({
       </div>
 
       <div className={styles.monthTabs} role="tablist" aria-label="Month">
-        {source.map((item) => (
+        {panels.map((item) => (
           <button
             key={item.month}
             type="button"

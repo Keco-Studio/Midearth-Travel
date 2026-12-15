@@ -1,12 +1,72 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   assignTourToExploreMonth,
+  combineExploreMonthDestinations,
   findExploreMonthForTour,
   parseMonthEntries,
   selectTourForExploreDestination,
   serializeMonthEntries,
 } from "../src/lib/explore-by-month.ts";
+
+test("combines all months in stable order and deduplicates linked tours", () => {
+  const destinations = combineExploreMonthDestinations([
+    {
+      month: "Jan",
+      label: "January",
+      destinations: [
+        {
+          id: "jan-a",
+          tourSlug: "a",
+          name: "A",
+          region: "",
+          tag: "",
+          desc: "",
+          image: "",
+        },
+      ],
+    },
+    {
+      month: "Feb",
+      label: "February",
+      destinations: [
+        {
+          id: "feb-a",
+          tourSlug: "a",
+          name: "A again",
+          region: "",
+          tag: "",
+          desc: "",
+          image: "",
+        },
+        {
+          id: "feb-b",
+          tourSlug: "b",
+          name: "B",
+          region: "",
+          tag: "",
+          desc: "",
+          image: "",
+        },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(destinations.map((entry) => entry.tourSlug), ["a", "b"]);
+});
+
+test("initializes the all-month panel before real month panels", () => {
+  const popularSource = readFileSync(
+    new URL("../src/components/listing/popular-by-month.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(popularSource, /useState\("all"\)/);
+  assert.match(popularSource, /month:\s*"all"/);
+  assert.match(popularSource, /getLocalizedStaticText\(lang,\s*"allMonths"\)/);
+  assert.ok(popularSource.indexOf('month: "all"') < popularSource.indexOf("...source"));
+});
 
 test("retains a Chinese monthly destination description", () => {
   const months = parseMonthEntries(
