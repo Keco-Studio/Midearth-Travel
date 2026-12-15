@@ -25,6 +25,7 @@ import { TourDetailHeader } from "@/components/tour/tour-detail-header";
 import { TourPdfDownload } from "@/components/tour/tour-pdf-download";
 import { DepartureStatusList } from "@/components/tour/departure-status";
 import { TourBookingPanel } from "@/components/tour/tour-booking-panel";
+import { AdmissionPriceTable } from "@/components/tour/admission-price-table";
 import { useLang } from "@/context/lang-context";
 import { useSiteSettings } from "@/context/site-settings-context";
 import { getContactQuoteHref } from "@/lib/contact-prefill";
@@ -418,6 +419,7 @@ export function TourDetail({
               )}
             </aside>
           </div>
+          <AdmissionPriceTable rows={tour.admissionPrices ?? []} lang={lang} />
         </div>
       </div>
 
