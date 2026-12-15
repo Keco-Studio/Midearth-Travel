@@ -293,7 +293,7 @@ test("maps Chinese CMS day-by-day content to a localized itinerary", () => {
   const mapped = mapTourRecordToPublicTour({
     ...seed,
     localizedDescription:
-      "<p><strong>第 1 天：渥太华 - 里维耶尔迪卢普</strong> 清晨从渥太华出发。</p><p><strong>第 2 天：坎贝尔顿 - 佩尔塞</strong> 早餐后继续沿海旅行。</p>",
+      "<p><strong>第一天：渥太华 - 里维耶尔迪卢普</strong> 清晨从渥太华出发。</p><p><strong>第二天：坎贝尔顿 - 佩尔塞</strong> 早餐后继续沿海旅行。</p>",
   });
 
   assert.deepEqual(mapped.localizedItinerary, [

@@ -103,6 +103,18 @@ test("parseItineraryFromRichText extracts Chinese day-by-day content", () => {
   ]);
 });
 
+test("parseItineraryFromRichText accepts Chinese numeral day headings", () => {
+  const itinerary = parseItineraryFromRichText(
+    "<p><strong>第一天：加拿大 - 上海</strong></p><p>搭乘国际航班前往上海。</p><p><strong>第十天：上海 - 加拿大</strong></p><p>搭乘国际航班返回加拿大。</p><p><strong>第二十一天：返程</strong></p><p>结束行程。</p>",
+  );
+
+  assert.deepEqual(itinerary, [
+    { day: 1, title: "加拿大 - 上海", description: "搭乘国际航班前往上海。" },
+    { day: 10, title: "上海 - 加拿大", description: "搭乘国际航班返回加拿大。" },
+    { day: 21, title: "返程", description: "结束行程。" },
+  ]);
+});
+
 test("parseItineraryFromRichText separates an inline Chinese narrative from its location title", () => {
   const itinerary = parseItineraryFromRichText(
     "第 2 天：上海 我们抵达上海，近代中国的经济中心。我们到机场迎接我们的当地导游，让我们去宾馆的路上。",

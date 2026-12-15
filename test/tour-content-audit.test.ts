@@ -60,7 +60,7 @@ test("does not render a Chinese day-by-day itinerary as a tour introduction", ()
   const localizedItinerary = {
     ...tour,
     localizedDescription:
-      "第 1 天：渥太华 - 里维耶尔迪卢普\n清晨从渥太华出发。",
+      "第一天：渥太华 - 里维耶尔迪卢普\n清晨从渥太华出发。",
   };
 
   assert.equal(getTourIntroDescription(localizedItinerary, "zh"), "");
