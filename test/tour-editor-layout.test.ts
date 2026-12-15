@@ -151,6 +151,19 @@ test("tour editor exposes only presentational layout hooks", () => {
   }
 });
 
+test("tour editor uses structured departure rows and keeps actions available", () => {
+  assert.match(editorSource, /<Form\.List name="departureSchedule">/);
+  assert.match(editorSource, /type="date"/);
+  assert.match(editorSource, /name=\{\[name, "statusVisible"\]\}/);
+  assert.match(editorSource, /name=\{\[name, "status"\]\}/);
+  assert.match(editorSource, /name=\{\[name, "remainingSeats"\]\}/);
+  assert.doesNotMatch(editorSource, /name="localizedDepartures"/);
+
+  const actionsIndex = editorSource.indexOf('className="cms-tour-editor-actions"');
+  const firstSectionIndex = editorSource.indexOf('<EditorSection title="Tour information">');
+  assert.ok(actionsIndex >= 0 && actionsIndex < firstSectionIndex);
+});
+
 const adminCss = readFileSync(
   new URL("../src/app/admin/admin.css", import.meta.url),
   "utf8",
@@ -172,4 +185,11 @@ test("tour editor styles are scoped and responsive", () => {
   assert.match(adminCss, /@media \(max-width: 575px\)/);
   assert.match(adminCss, /grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
   assert.match(adminCss, /background:\s*#c8953f/);
+});
+
+test("tour editor action bar is sticky", () => {
+  assert.match(
+    adminCss,
+    /\.cms-tour-editor \.cms-tour-editor-actions\s*\{[^}]*position:\s*sticky;/,
+  );
 });
