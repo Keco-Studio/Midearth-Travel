@@ -68,6 +68,18 @@ test("initializes the all-month panel before real month panels", () => {
   assert.ok(popularSource.indexOf('month: "all"') < popularSource.indexOf("...source"));
 });
 
+test("uses the localized all-month label while keeping abbreviated real month tabs", () => {
+  const popularSource = readFileSync(
+    new URL("../src/components/listing/popular-by-month.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(
+    popularSource,
+    /item\.month === "all" \? item\.label : item\.month/,
+  );
+});
+
 test("retains a Chinese monthly destination description", () => {
   const months = parseMonthEntries(
     serializeMonthEntries([

@@ -84,7 +84,7 @@ export function PopularByMonth({
             className={`${styles.monthTab} ${active === item.month ? styles.monthTabActive : ""}`}
             onClick={() => setSelectedMonth(item.month)}
           >
-            {item.month}
+            {item.month === "all" ? item.label : item.month}
           </button>
         ))}
       </div>
