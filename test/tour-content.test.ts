@@ -11,6 +11,7 @@ import {
   toTourRow,
   type TourRow,
 } from "../src/lib/tour-content.ts";
+import { getTourDepartureOptions } from "../src/lib/tour-departure-availability.ts";
 
 const seed = tourSeeds[0];
 
@@ -125,7 +126,7 @@ test("maps editable tour fields to public tours while retaining rich static deta
     title: "Updated public title",
     localizedTourType: "巴士旅行团",
     image: "https://example.supabase.co/storage/tour.jpg",
-    departures: "Aug 1, Sep 2",
+    departures: "Aug 1\nSep 2",
     highlights: "Coast, Mountains",
     departureCity: "Montreal",
     admissions: "Included as listed.",
@@ -199,14 +200,51 @@ test("maps the structured departure schedule to public tours", () => {
   assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
 });
 
-test("does not publish a partial schedule from unresolved legacy departures", () => {
+test("preserves line-separated legacy departure values when conversion is incomplete", () => {
   const mapped = mapTourRecordToPublicTour({
     ...seed,
     departures: "July 3, 2027\nAugust 14",
-    localizedDepartures: "",
+    localizedDepartures: "2027 年 7 月 3 日\n8 月 14 日",
   });
 
   assert.deepEqual(mapped.departureSchedule, []);
+  const englishOptions = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+  const chineseOptions = getTourDepartureOptions(
+    "zh",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    englishOptions.map((option) => option.value),
+    ["July 3, 2027", "August 14"],
+  );
+  assert.deepEqual(
+    chineseOptions.map((option) => option.value),
+    ["2027 年 7 月 3 日", "8 月 14 日"],
+  );
+});
+
+test("normalizes every legacy departure line ending without splitting commas", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures:
+      "  July 3, 2027  \r\n\r\nAugust 14\r September 5 \n October 10 ",
+    localizedDepartures: "",
+  });
+
+  assert.deepEqual(mapped.departures, [
+    "July 3, 2027",
+    "August 14",
+    "September 5",
+    "October 10",
+  ]);
 });
 
 test("ignores legacy room price fields in public tour data", () => {

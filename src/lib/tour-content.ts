@@ -152,8 +152,8 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
   const descriptionHtml = resolvePublicDescriptionHtml(record, base, seed);
   const highlights = splitList(record.highlights);
   const localizedHighlights = splitList(record.localizedHighlights);
-  const departures = splitList(record.departures);
-  const localizedDepartures = splitList(record.localizedDepartures);
+  const departures = splitDepartureLines(record.departures);
+  const localizedDepartures = splitDepartureLines(record.localizedDepartures);
   const departureSchedule =
     record.departureSchedule === undefined
       ? parseLegacyTourDepartures(record.departures, record.localizedDepartures)
@@ -308,6 +308,13 @@ function cloneTourRecord(record: TourRecord): TourRecord {
 function splitList(value: string): string[] {
   return value
     .split(/[,\n]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function splitDepartureLines(value: string): string[] {
+  return value
+    .split(/\r\n?|\n/u)
     .map((entry) => entry.trim())
     .filter(Boolean);
 }
