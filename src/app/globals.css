@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "STXingkai";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/stxingkai.ttf") format("truetype");
+}
+
 /* Chinese heading font — same as midearth.web.app */
 @font-face {
   font-family: "ZCOOL XiaoWei";

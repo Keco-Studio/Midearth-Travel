@@ -184,7 +184,8 @@
 }
 
 .titleMain:lang(zh) {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: "STXingkai", "ZCOOL XiaoWei", serif;
+  font-size: clamp(38px, 5.3vw, 64px);
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0.08em;
