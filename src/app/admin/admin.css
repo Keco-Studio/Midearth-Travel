@@ -401,8 +401,53 @@
 
 .ant-pro-page-container-warp-page-header
   .ant-pro-page-container-warp-page-header-heading-extra {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+.cms-page-header-actions,
+.cms-page-header-workspace-actions,
+.cms-tour-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.cms-page-header-workspace-actions:empty {
+  display: none;
+}
+
+.ant-pro-page-container-warp-page-header:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) {
+  position: sticky;
+  top: 56px;
+  z-index: 9;
+  padding-block: 4px 8px !important;
+  border-bottom: 1px solid #e4ded1;
+  background: #f4f1ea;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) {
+  flex-wrap: nowrap !important;
+  padding-block-start: 0 !important;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-extra {
+  flex: 0 0 auto;
 }
 
 .cms-table-title-link {
@@ -433,22 +478,27 @@
   background: #fff;
 }
 
-.cms-synced-horizontal-scrollbar {
+.cms-synced-horizontal-scrollbar-shell {
   position: sticky;
   top: 56px;
   z-index: 8;
-  width: calc(100% - 60px);
-  height: 16px;
-  margin: 12px 30px 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-gutter: stable;
+  width: 100%;
+  height: 36px;
+  padding: 12px 30px 8px;
   background: #fff;
   border-bottom: 1px solid #e4ded1;
 }
 
-.cms-synced-horizontal-scrollbar[hidden] {
+.cms-synced-horizontal-scrollbar-shell[hidden] {
   display: none;
+}
+
+.cms-synced-horizontal-scrollbar {
+  width: 100%;
+  height: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
 }
 
 .cms-synced-horizontal-scrollbar-spacer {
@@ -754,19 +804,6 @@
   padding-top: 0;
 }
 
-.cms-tour-editor .cms-tour-editor-actions {
-  position: sticky;
-  top: 56px;
-  z-index: 9;
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 12px 24px;
-  border-bottom: 1px solid #e4ded1;
-  background: #fffaf1;
-  box-shadow: 0 4px 10px rgba(18, 49, 43, 0.06);
-}
-
 .cms-tour-editor .cms-tour-editor-legacy-departures {
   margin-bottom: 20px;
 }
@@ -861,14 +898,6 @@
 
   .cms-tour-editor .cms-tour-editor-section-heading {
     margin-bottom: 16px;
-  }
-
-  .cms-tour-editor .cms-tour-editor-actions .ant-btn {
-    flex: 1 1 0;
-  }
-
-  .cms-tour-editor .cms-tour-editor-actions {
-    padding-inline: 16px;
   }
 
   .cms-rich-text-toolbar {

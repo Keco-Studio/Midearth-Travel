@@ -28,6 +28,7 @@ import { useMemo, useState } from "react";
 import type { FormInstance, FormListFieldData } from "antd";
 import type { ReactNode } from "react";
 import { RichTextEditor } from "@/components/rich-text-editor";
+import { PageHeaderActionsPortal } from "@/components/page-header-actions";
 import {
   applyDestinationCategoryAssignments,
   resolveTourDestinationCategoryIds,
@@ -50,6 +51,8 @@ type TourEditorProps = {
   onUpdate: (tour: TourRecord) => void;
   onImageUpload: (file: File) => Promise<string>;
 };
+
+const TOUR_EDITOR_FORM_ID = "cms-tour-editor-form";
 
 const statusOptions = [
   { value: "published", label: "Published" },
@@ -253,21 +256,29 @@ export function TourEditor({
 
   return (
     <div className="cms-tour-editor">
+      <PageHeaderActionsPortal>
+        <div className="cms-tour-editor-actions">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
+            type="primary"
+            htmlType="submit"
+            form={TOUR_EDITOR_FORM_ID}
+            className="cms-primary-action"
+          >
+            Update
+          </Button>
+        </div>
+      </PageHeaderActionsPortal>
+
       <Form<TourRecord>
         className="cms-tour-editor-form"
+        id={TOUR_EDITOR_FORM_ID}
         form={form}
         layout="vertical"
         initialValues={initialValues}
         requiredMark="optional"
         onFinish={handleFinish}
       >
-        <div className="cms-tour-editor-actions">
-          <Button onClick={onCancel}>Cancel</Button>
-          <Button type="primary" htmlType="submit" className="cms-primary-action">
-            Update
-          </Button>
-        </div>
-
         <Form.Item name="image" hidden>
           <Input />
         </Form.Item>

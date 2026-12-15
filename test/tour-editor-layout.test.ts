@@ -6,6 +6,10 @@ const editorSource = readFileSync(
   new URL("../src/components/tour-editor.tsx", import.meta.url),
   "utf8",
 );
+const adminShellSource = readFileSync(
+  new URL("../src/components/admin-shell.tsx", import.meta.url),
+  "utf8",
+);
 
 const sectionTitles = [
   "Tour information",
@@ -207,9 +211,43 @@ test("tour editor styles are scoped and responsive", () => {
   assert.match(adminCss, /background:\s*#c8953f/);
 });
 
-test("tour editor action bar is sticky", () => {
+test("tour editor actions share the page-title row without wrapping", () => {
+  assert.match(adminShellSource, /<PageHeaderActionsTarget\s*\/>/);
+  assert.match(
+    editorSource,
+    /<PageHeaderActionsPortal>[\s\S]*?Cancel[\s\S]*?Update[\s\S]*?<\/PageHeaderActionsPortal>/,
+  );
+  assert.match(editorSource, /<Form<TourRecord>[\s\S]*?id=\{TOUR_EDITOR_FORM_ID\}/);
+  assert.match(
+    editorSource,
+    /htmlType="submit"[\s\S]*?form=\{TOUR_EDITOR_FORM_ID\}/,
+  );
   assert.match(
     adminCss,
-    /\.cms-tour-editor \.cms-tour-editor-actions\s*\{[^}]*position:\s*sticky;/,
+    /\.cms-page-header-actions,[\s\S]*?\.cms-page-header-workspace-actions,[\s\S]*?\.cms-tour-editor-actions\s*\{[^}]*flex-wrap:\s*nowrap;/,
+  );
+  assert.match(
+    adminCss,
+    /\.cms-page-header-actions,[\s\S]*?\.cms-page-header-workspace-actions,[\s\S]*?\.cms-tour-editor-actions\s*\{[^}]*white-space:\s*nowrap;/,
+  );
+  assert.doesNotMatch(adminCss, /\.cms-tour-editor \.cms-tour-editor-actions\s*\{[^}]*position:\s*sticky;/);
+});
+
+test("tour editor page header remains fixed below the CMS top bar", () => {
+  const fixedHeaderRule = adminCss.match(
+    /\.ant-pro-page-container-warp-page-header:has\([\s\S]*?\.cms-page-header-workspace-actions:not\(:empty\)[\s\S]*?\)\s*\{[^}]*\}/,
+  )?.[0];
+
+  assert.ok(fixedHeaderRule);
+  assert.match(fixedHeaderRule, /position:\s*sticky;/);
+  assert.match(fixedHeaderRule, /top:\s*56px;/);
+  assert.match(fixedHeaderRule, /z-index:\s*9;/);
+  assert.match(fixedHeaderRule, /padding-block:\s*4px 8px(?: !important)?;/);
+  assert.match(fixedHeaderRule, /background:\s*#f4f1ea;/);
+  assert.match(fixedHeaderRule, /border-bottom:\s*1px solid #e4ded1;/);
+  assert.doesNotMatch(fixedHeaderRule, /box-shadow:/);
+  assert.match(
+    adminCss,
+    /\.ant-pro-page-container-warp-page-header-heading:has\([\s\S]*?\.cms-page-header-workspace-actions:not\(:empty\)[\s\S]*?\)\s*\{[^}]*padding-block-start:\s*0(?: !important)?;/,
   );
 });

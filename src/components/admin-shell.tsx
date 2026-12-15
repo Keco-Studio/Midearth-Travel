@@ -13,6 +13,7 @@ import { BookingsWorkspace } from "@/components/bookings-workspace";
 import { AdminAccountMenu } from "@/components/admin-account-menu";
 import { HomeModuleEditor } from "@/components/home-module-editor";
 import { PaymentsWorkspace } from "@/components/payments-workspace";
+import { PageHeaderActionsTarget } from "@/components/page-header-actions";
 import { HomeModuleMenuItem, MenuBrandHeader, menuBrandMarkStyle } from "@/components/cms-menu-items";
 import { StatusTag } from "@/components/status-tag";
 import { ToursWorkspace } from "@/components/tours-workspace";
@@ -393,7 +394,8 @@ export function AdminShell({
           ) : undefined
         }
         extra={
-          <Space wrap>
+          <div className="cms-page-header-actions">
+            {state.workspace === "tours" ? <PageHeaderActionsTarget /> : null}
             {renderPageActions(
               state,
               activeModule,
@@ -405,7 +407,7 @@ export function AdminShell({
                 pendingAction,
               },
             )}
-          </Space>
+          </div>
         }
         tags={renderPageTags(
           state,
