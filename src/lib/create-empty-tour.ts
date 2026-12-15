@@ -30,6 +30,7 @@ export function createEmptyTourRecord(
     localizedDepartureCity: "",
     departures: "",
     localizedDepartures: "",
+    departureSchedule: [],
     highlights: "",
     localizedHighlights: "",
     description: "",

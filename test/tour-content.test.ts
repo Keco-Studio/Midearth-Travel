@@ -186,6 +186,19 @@ test("maps editable tour fields to public tours while retaining rich static deta
   assert.deepEqual(mapped.itinerary, base.itinerary);
 });
 
+test("maps the structured departure schedule to public tours", () => {
+  const record = {
+    ...seed,
+    departureSchedule: [
+      { id: "d1", date: "2027-07-03", status: "limited" as const, statusVisible: true, remainingSeats: 4 },
+    ],
+  };
+
+  const mapped = mapTourRecordToPublicTour(record);
+
+  assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
+});
+
 test("ignores legacy room price fields in public tour data", () => {
   const legacy = {
     ...seed,

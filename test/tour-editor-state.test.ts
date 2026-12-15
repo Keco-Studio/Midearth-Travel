@@ -201,3 +201,19 @@ test("normalizes legacy and invalid Explore by Month values", () => {
     assert.equal(invalidValidation.value.travelNewsPackage, false);
   }
 });
+
+test("normalizes structured departures before an editor update is saved", () => {
+  const record = mapTravelToursToRecords()[0];
+  const validation = validateTourEditorRecord({
+    ...record,
+    departureSchedule: [
+      { id: "late", date: "2027-08-14", status: "accepting", statusVisible: true },
+      { id: "early", date: "2027-07-03", status: "limited", statusVisible: true, remainingSeats: 4 },
+    ],
+  });
+
+  assert.deepEqual(
+    validation.ok && validation.value.departureSchedule?.map((entry) => entry.id),
+    ["early", "late"],
+  );
+});

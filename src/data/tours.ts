@@ -1,5 +1,6 @@
 import type { TourAddOn } from "@/lib/tour-add-ons";
 import { formatCadCents, parseCadPriceToCents } from "../lib/cad-price.ts";
+import type { TourDeparture } from "../types/tour-departure.ts";
 
 export type TourDay = {
   day: number;
@@ -46,6 +47,7 @@ export type Tour = {
   reviewCount?: number;
   departures?: string[];
   localizedDepartures?: string[];
+  departureSchedule?: TourDeparture[];
   departureCity?: string;
   localizedDepartureCity?: string;
   highlights?: string[];
