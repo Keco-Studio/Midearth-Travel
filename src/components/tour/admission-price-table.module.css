@@ -1,4 +1,6 @@
 .section {
+  --admission-content-inset: 1.25rem;
+
   margin-top: 1.5rem;
   overflow: hidden;
   border: 1px solid #e8e2d4;
@@ -8,7 +10,7 @@
 
 .heading {
   margin: 0;
-  padding: 1.5rem 1.25rem;
+  padding: 1.5rem var(--admission-content-inset);
   color: #163530;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 400;
@@ -60,6 +62,7 @@
   left: 0;
   z-index: 2;
   width: 18rem;
+  padding-left: var(--admission-content-inset);
   text-align: left;
   box-shadow: 1px 0 0 #ddd4c4;
 }
@@ -85,28 +88,36 @@
 }
 
 @media (min-width: 640px) {
+  .section {
+    --admission-content-inset: 2rem;
+  }
+
   .heading {
-    padding: 2rem;
+    padding: 2rem var(--admission-content-inset);
   }
 }
 
 @media (min-width: 1024px) {
   .section {
+    --admission-content-inset: 3rem;
+
     margin-top: 2rem;
   }
 
   .heading {
-    padding: 2.5rem 3rem 2rem;
+    padding: 2.5rem var(--admission-content-inset) 2rem;
   }
 }
 
 @media (max-width: 639px) {
   .section {
+    --admission-content-inset: 1rem;
+
     border-radius: 16px;
   }
 
   .heading {
-    padding: 1.25rem 1rem;
+    padding: 1.25rem var(--admission-content-inset);
   }
 
   .table th,

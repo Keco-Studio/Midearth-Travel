@@ -38,3 +38,22 @@ test("keeps the mobile table scrollable with a sticky first column", () => {
   assert.match(css, /position:\s*sticky/);
   assert.match(css, /font-variant-numeric:\s*tabular-nums/);
 });
+
+test("keeps the heading and first column on the same vertical text axis", () => {
+  assert.match(
+    css,
+    /\.heading\s*\{[^}]*padding[^;}]*var\(--admission-content-inset\)/s,
+  );
+  assert.match(
+    css,
+    /\.table th:first-child\s*\{[^}]*padding-left:\s*var\(--admission-content-inset\)/s,
+  );
+  assert.match(
+    css,
+    /@media \(min-width:\s*640px\)\s*\{[\s\S]*?--admission-content-inset:\s*2rem;/,
+  );
+  assert.match(
+    css,
+    /@media \(min-width:\s*1024px\)\s*\{[\s\S]*?--admission-content-inset:\s*3rem;/,
+  );
+});
