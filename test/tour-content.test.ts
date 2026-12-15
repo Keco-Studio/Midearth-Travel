@@ -131,6 +131,16 @@ test("maps editable tour fields to public tours while retaining rich static deta
     highlights: "Coast, Mountains",
     departureCity: "Montreal",
     admissions: "Included as listed.",
+    admissionPrices: [{
+      id: "garden",
+      name: "Garden",
+      localizedName: "花园",
+      infantPriceCents: 0,
+      childPriceCents: 500,
+      youthPriceCents: null,
+      adultPriceCents: 2900,
+      seniorPriceCents: null,
+    }],
     cancellation: "30-day policy.",
     importantNotice: "Schedule may change.",
     included: "Coach transport\nHotels",
@@ -177,6 +187,7 @@ test("maps editable tour fields to public tours while retaining rich static deta
       wide: true,
     },
   ]);
+  assert.deepEqual(mapped.admissionPrices, record.admissionPrices);
   assert.equal(mapped.fares?.find((fare) => fare.label === "Double")?.price, "$999");
   assert.equal(mapped.hideRoomSelection, true);
   assert.equal("roomPriceCents" in mapped, false);
@@ -314,6 +325,18 @@ test("omits policy and exclusion sections cleared in the CMS", () => {
   assert.equal(mapped.policies, undefined);
   assert.deepEqual(mapped.included, []);
   assert.deepEqual(mapped.notIncluded, []);
+});
+
+test("keeps legacy admission records compatible without rendering an empty table", () => {
+  const legacy = { ...seed } as Partial<typeof seed>;
+  delete legacy.admissionPrices;
+
+  const row = toTourRow(legacy as typeof seed);
+  const normalized = mergeTourRows([row]).find((record) => record.slug === seed.slug)!;
+  const mapped = mapTourRecordToPublicTour(normalized);
+
+  assert.deepEqual(normalized.admissionPrices, []);
+  assert.equal(mapped.admissionPrices, undefined);
 });
 
 test("hides the Included card when its editable list is empty", () => {

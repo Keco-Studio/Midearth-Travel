@@ -37,6 +37,7 @@ export function createEmptyTourRecord(
     localizedDescription: "",
     admissions: "",
     localizedAdmissions: "",
+    admissionPrices: [],
     cancellation: "",
     localizedCancellation: "",
     importantNotice: "",

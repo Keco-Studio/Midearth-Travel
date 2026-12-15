@@ -7,6 +7,7 @@ import { resolveTourDestinationCategoryIds } from "./tour-destination-categories
 import { validateTourEditorRecord } from "./tour-editor-state.ts";
 import { orderTourRecords } from "./tour-order.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
+import { normalizeAdmissionPriceRows } from "./admission-prices.ts";
 import { normalizeTourDepartureSchedule, parseLegacyTourDepartures } from "./tour-departures.ts";
 
 export type TourRow = {
@@ -40,6 +41,7 @@ const emptyTourDetailFields = {
   localizedTourType: "",
   admissions: "",
   localizedAdmissions: "",
+  admissionPrices: [],
   cancellation: "",
   localizedCancellation: "",
   importantNotice: "",
@@ -243,6 +245,10 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
         : {}),
     },
     policies: policies.length > 0 ? policies : undefined,
+    admissionPrices:
+      record.admissionPrices.length > 0
+        ? normalizeAdmissionPriceRows(record.admissionPrices)
+        : undefined,
     included,
     localizedIncluded:
       localizedIncluded.length > 0 ? localizedIncluded : undefined,
@@ -282,6 +288,9 @@ export function normalizeStoredTour(
     hideRoomSelection: storedData.hideRoomSelection ?? fallback?.hideRoomSelection ?? false,
     fares: { ...emptyFareFields, ...fallback?.fares, ...storedData.fares },
     addOns: normalizeTourAddOns(storedData.addOns ?? fallback?.addOns ?? []),
+    admissionPrices: normalizeAdmissionPriceRows(
+      storedData.admissionPrices ?? fallback?.admissionPrices ?? [],
+    ),
     essentials: {
       ...emptyEssentialFields,
       ...fallback?.essentials,
@@ -301,6 +310,7 @@ function cloneTourRecord(record: TourRecord): TourRecord {
     essentials: { ...record.essentials },
     fares: { ...record.fares },
     departureSchedule: record.departureSchedule?.map((departure) => ({ ...departure })),
+    admissionPrices: normalizeAdmissionPriceRows(record.admissionPrices),
     addOns: normalizeTourAddOns(record.addOns),
   };
 }

@@ -71,6 +71,7 @@ test("mapExcelRowToTourRecord maps workbook columns to TourRecord", () => {
   assert.equal(record?.vacationPackage, true);
   assert.equal(record?.exploreMonth, "");
   assert.equal(record?.travelNewsPackage, false);
+  assert.deepEqual(record?.admissionPrices, []);
 });
 
 test("parseItineraryFromRichText extracts day-by-day content", () => {

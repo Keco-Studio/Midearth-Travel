@@ -48,6 +48,56 @@ test("validates and trims editable tour fields", () => {
   }
 });
 
+test("normalizes structured admission prices and keeps legacy records compatible", () => {
+  const record = mapTravelToursToRecords()[0];
+  const legacy = { ...record } as Partial<typeof record>;
+  delete legacy.admissionPrices;
+  const legacyResult = validateTourEditorRecord(legacy as typeof record);
+
+  assert.equal(legacyResult.ok, true);
+  if (legacyResult.ok) assert.deepEqual(legacyResult.value.admissionPrices, []);
+
+  const result = validateTourEditorRecord({
+    ...record,
+    admissionPrices: [{
+      id: "garden",
+      name: "  Garden  ",
+      localizedName: "  花园  ",
+      infantPriceCents: 0,
+      childPriceCents: null,
+      youthPriceCents: null,
+      adultPriceCents: 2900,
+      seniorPriceCents: null,
+    }],
+  });
+
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.admissionPrices[0].name, "Garden");
+    assert.equal(result.value.admissionPrices[0].infantPriceCents, 0);
+  }
+});
+
+test("rejects invalid structured admission rows", () => {
+  const record = mapTravelToursToRecords()[0];
+  const result = validateTourEditorRecord({
+    ...record,
+    admissionPrices: [{
+      id: "empty",
+      name: "Attraction",
+      localizedName: "景点",
+      infantPriceCents: null,
+      childPriceCents: null,
+      youthPriceCents: null,
+      adultPriceCents: null,
+      seniorPriceCents: null,
+    }],
+  });
+
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.match(result.errors.admissionPrices ?? "", /price/i);
+});
+
 test("drops legacy room prices while preserving the room-selection switch", () => {
   const record = mapTravelToursToRecords()[0];
   const validation = validateTourEditorRecord({

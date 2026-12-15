@@ -1,4 +1,5 @@
 import type { BookingLocale } from "@/lib/payment-domain";
+import type { AdmissionPriceRow } from "@/lib/admission-prices";
 import type { TourAddOn } from "@/lib/tour-add-ons";
 import type { ExploreMonthKey } from "@/lib/explore-by-month";
 import type { RoomSelection, RoomType } from "@/lib/room-pricing";
@@ -105,6 +106,7 @@ export type TourRecord = {
   localizedDescription: string;
   admissions: string;
   localizedAdmissions: string;
+  admissionPrices: AdmissionPriceRow[];
   cancellation: string;
   localizedCancellation: string;
   importantNotice: string;

@@ -33,6 +33,7 @@ export function mapTravelToursToRecords(): TourRecord[] {
       localizedDescription: "",
       admissions: getPolicyContent(tour, "Admissions"),
       localizedAdmissions: "",
+      admissionPrices: tour.admissionPrices?.map((row) => ({ ...row })) ?? [],
       cancellation: getPolicyContent(tour, "Cancellation"),
       localizedCancellation: "",
       importantNotice: getPolicyContent(tour, "Important notice"),
