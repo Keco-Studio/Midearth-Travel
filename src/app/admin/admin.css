@@ -434,12 +434,17 @@
 }
 
 .cms-synced-horizontal-scrollbar {
+  position: sticky;
+  top: 56px;
+  z-index: 8;
   width: calc(100% - 60px);
   height: 16px;
   margin: 12px 30px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-gutter: stable;
+  background: #fff;
+  border-bottom: 1px solid #e4ded1;
 }
 
 .cms-synced-horizontal-scrollbar[hidden] {
