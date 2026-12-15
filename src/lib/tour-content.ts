@@ -152,8 +152,8 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
   const descriptionHtml = resolvePublicDescriptionHtml(record, base, seed);
   const highlights = splitList(record.highlights);
   const localizedHighlights = splitList(record.localizedHighlights);
-  const departures = splitDepartureLines(record.departures);
-  const localizedDepartures = splitDepartureLines(record.localizedDepartures);
+  const departures = splitDepartureEntries(record.departures);
+  const localizedDepartures = splitDepartureEntries(record.localizedDepartures);
   const departureSchedule =
     record.departureSchedule === undefined
       ? parseLegacyTourDepartures(record.departures, record.localizedDepartures)
@@ -312,9 +312,12 @@ function splitList(value: string): string[] {
     .filter(Boolean);
 }
 
-function splitDepartureLines(value: string): string[] {
+const LEGACY_DEPARTURE_COMMA_SEPARATOR = /,\s*(?=(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b)/iu;
+
+function splitDepartureEntries(value: string): string[] {
   return value
     .split(/\r\n?|\n/u)
+    .flatMap((line) => line.split(LEGACY_DEPARTURE_COMMA_SEPARATOR))
     .map((entry) => entry.trim())
     .filter(Boolean);
 }

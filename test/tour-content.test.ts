@@ -12,6 +12,7 @@ import {
   type TourRow,
 } from "../src/lib/tour-content.ts";
 import { getTourDepartureOptions } from "../src/lib/tour-departure-availability.ts";
+import { mapTravelToursToRecords } from "../src/lib/travel-data-mapper.ts";
 
 const seed = tourSeeds[0];
 
@@ -126,7 +127,7 @@ test("maps editable tour fields to public tours while retaining rich static deta
     title: "Updated public title",
     localizedTourType: "巴士旅行团",
     image: "https://example.supabase.co/storage/tour.jpg",
-    departures: "Aug 1\nSep 2",
+    departures: "Aug 1, Sep 2",
     highlights: "Coast, Mountains",
     departureCity: "Montreal",
     admissions: "Included as listed.",
@@ -200,6 +201,26 @@ test("maps the structured departure schedule to public tours", () => {
   assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
 });
 
+test("keeps comma-separated travel record departures as separate booking options", () => {
+  const record = mapTravelToursToRecords().find(
+    ({ slug }) => slug === "maritime-provinces-and-gaspe",
+  );
+  assert.ok(record);
+
+  const mapped = mapTourRecordToPublicTour(record);
+  const options = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    options.map((option) => option.value),
+    ["July 11", "August 1", "August 15"],
+  );
+});
+
 test("preserves line-separated legacy departure values when conversion is incomplete", () => {
   const mapped = mapTourRecordToPublicTour({
     ...seed,
@@ -231,7 +252,26 @@ test("preserves line-separated legacy departure values when conversion is incomp
   );
 });
 
-test("normalizes every legacy departure line ending without splitting commas", () => {
+test("splits same-line complete English dates without separating their years", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    departures: "July 3, 2027, August 14, 2027",
+    localizedDepartures: "",
+  });
+  const options = getTourDepartureOptions(
+    "en",
+    mapped.departureSchedule,
+    mapped.departures ?? [],
+    mapped.localizedDepartures ?? [],
+  );
+
+  assert.deepEqual(
+    options.map((option) => option.value),
+    ["July 3, 2027", "August 14, 2027"],
+  );
+});
+
+test("normalizes every line ending without splitting a comma before a year", () => {
   const mapped = mapTourRecordToPublicTour({
     ...seed,
     departures:
