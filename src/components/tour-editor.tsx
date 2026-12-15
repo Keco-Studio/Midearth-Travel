@@ -37,6 +37,13 @@ import type { DestinationCategory } from "@/lib/destination-categories";
 import { destinationCategorySeeds } from "@/lib/destination-categories";
 import { validateInlineImageFile } from "@/lib/inline-image-upload";
 import {
+  ADMISSION_PRICE_FIELDS,
+  createAdmissionPriceRow,
+  fromAdmissionPriceFormRows,
+  toAdmissionPriceFormRows,
+} from "@/lib/admission-prices";
+import type { AdmissionPriceField } from "@/lib/admission-prices";
+import {
   EXPLORE_MONTH_KEYS,
   EXPLORE_MONTH_LABELS,
 } from "@/lib/explore-by-month";
@@ -83,6 +90,17 @@ const requiredRules = {
   tourType: [{ required: true, whitespace: true, message: "Enter a tour type" }],
 };
 
+const admissionPriceColumns: ReadonlyArray<{
+  field: AdmissionPriceField;
+  label: string;
+}> = [
+  { field: "infantPriceCents", label: "Infant (0–3)" },
+  { field: "childPriceCents", label: "Child (4–13)" },
+  { field: "youthPriceCents", label: "Youth (14–17)" },
+  { field: "adultPriceCents", label: "Adult (18–64)" },
+  { field: "seniorPriceCents", label: "Senior (65+)" },
+];
+
 function defaultTicketTypes(category: "activity" | "meal" | "service_fee") {
   const labels = category === "activity"
     ? [["adult", "Adult", "成人"], ["child", "Child", "儿童"]]
@@ -100,6 +118,9 @@ export function TourEditor({
   const { message } = App.useApp();
   const [form] = Form.useForm<TourRecord>();
   const hotSaleEnabled = Form.useWatch("specialDeals", form);
+  const departureSchedule = Form.useWatch("departureSchedule", form) as
+    | TourRecord["departureSchedule"]
+    | undefined;
   const [imagePreview, setImagePreview] = useState(tour.image || "/file.svg");
   const [pdfFileName, setPdfFileName] = useState(tour.pdfFileName);
   const [galleryImages, setGalleryImages] = useState(() =>
@@ -113,6 +134,7 @@ export function TourEditor({
     () => ({
       ...tour,
       hideRoomSelection: tour.hideRoomSelection ?? false,
+      admissionPrices: toAdmissionPriceFormRows(tour.admissionPrices ?? []),
       addOns: (tour.addOns ?? []).map((item) => ({
         ...item,
         ticketTypes: item.ticketTypes.map((ticket) => ({
@@ -236,6 +258,7 @@ export function TourEditor({
     const merged: TourRecord = {
       ...tour,
       ...values,
+      admissionPrices: fromAdmissionPriceFormRows(values.admissionPrices ?? []),
       addOns,
       pdfFileName,
       galleryImages: galleryImages.join("\n"),
@@ -400,6 +423,7 @@ export function TourEditor({
                     form={form}
                     key={field.key}
                     onRemove={() => remove(field.name)}
+                    status={departureSchedule?.[field.name]?.status}
                   />
                 ))}
                 <Button
@@ -541,6 +565,101 @@ export function TourEditor({
               <Form.Item name="localizedAdmissions" label="Admissions (Chinese)">
                 <Input.TextArea rows={3} />
               </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.List name="admissionPrices"
+                rules={[{
+                  validator: async (_, rows: Array<Record<string, unknown>> = []) => {
+                    const hasEmptyPriceRow = rows.some((row) =>
+                      !ADMISSION_PRICE_FIELDS.some(
+                        (field) => row?.[field] !== null && row?.[field] !== undefined,
+                      ),
+                    );
+                    if (hasEmptyPriceRow) {
+                      throw new Error("Enter at least one price for every attraction or activity");
+                    }
+                  },
+                }]}
+              >
+                {(fields, admissionPriceOps, { errors }) => (
+                  <div className="cms-admission-price-editor">
+                    <div className="cms-admission-price-scroll" tabIndex={0}>
+                      <table className="cms-admission-price-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Name (English)</th>
+                            <th scope="col">Name (Chinese)</th>
+                            {admissionPriceColumns.map((column) => (
+                              <th scope="col" key={column.field}>{column.label}</th>
+                            ))}
+                            <th scope="col"><span className="sr-only">Actions</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {fields.map(({ key, name }) => (
+                            <tr key={key}>
+                              <td>
+                                <Form.Item name={[name, "id"]} hidden><Input /></Form.Item>
+                                <Form.Item
+                                  name={[name, "name"]}
+                                  rules={[{ required: true, whitespace: true, message: "Enter an English name" }]}
+                                >
+                                  <Input aria-label="Attraction name (English)" />
+                                </Form.Item>
+                              </td>
+                              <td>
+                                <Form.Item
+                                  name={[name, "localizedName"]}
+                                  rules={[{ required: true, whitespace: true, message: "Enter a Chinese name" }]}
+                                >
+                                  <Input
+                                    aria-label="Attraction name (Chinese)"
+                                    lang="zh-CN"
+                                    className="font-zh"
+                                  />
+                                </Form.Item>
+                              </td>
+                              {admissionPriceColumns.map((column) => (
+                                <td key={column.field}>
+                                  <Form.Item
+                                    name={[name, column.field]}
+                                    rules={[{ type: "number", min: 0, message: "Enter a valid CAD price" }]}
+                                  >
+                                    <InputNumber
+                                      aria-label={`${column.label} price in CAD`}
+                                      min={0}
+                                      precision={2}
+                                      step={0.01}
+                                      prefix="$"
+                                    />
+                                  </Form.Item>
+                                </td>
+                              ))}
+                              <td>
+                                <Button
+                                  danger
+                                  aria-label="Remove admission item"
+                                  icon={<DeleteOutlined />}
+                                  onClick={() => admissionPriceOps.remove(name)}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <Form.ErrorList errors={errors} />
+                    <Button
+                      type="dashed"
+                      onClick={() => admissionPriceOps.add(
+                        createAdmissionPriceRow(`admission-${Date.now()}`),
+                      )}
+                    >
+                      Add attraction / activity
+                    </Button>
+                  </div>
+                )}
+              </Form.List>
             </Col>
             <Col xs={24} lg={12}>
               <Form.Item name="cancellation" label="Cancellation (English)">
@@ -793,15 +912,14 @@ function DepartureEditorRow({
   field,
   form,
   onRemove,
+  status,
 }: {
   field: FormListFieldData;
   form: FormInstance<TourRecord>;
   onRemove: () => void;
+  status?: TourDepartureStatus;
 }) {
   const { name } = field;
-  const status = Form.useWatch(["departureSchedule", name, "status"], form) as
-    | TourDepartureStatus
-    | undefined;
 
   return (
     <div className="cms-tour-departure-row">

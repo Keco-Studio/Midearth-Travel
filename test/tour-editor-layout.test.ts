@@ -85,6 +85,42 @@ test("tour editor exposes all persisted tour detail fields", () => {
   }
 });
 
+test("tour editor maintains a fixed-age admission price table below admission notes", () => {
+  const englishNotes = editorSource.indexOf('name="admissions"');
+  const chineseNotes = editorSource.indexOf('name="localizedAdmissions"');
+  const table = editorSource.indexOf('<Form.List name="admissionPrices"');
+
+  assert.ok(englishNotes >= 0 && chineseNotes > englishNotes && table > chineseNotes);
+
+  for (const label of [
+    "Infant (0–3)",
+    "Child (4–13)",
+    "Youth (14–17)",
+    "Adult (18–64)",
+    "Senior (65+)",
+  ]) {
+    assert.ok(editorSource.includes(label), `missing fixed column ${label}`);
+  }
+
+  assert.match(editorSource, /Add attraction \/ activity/);
+  assert.match(editorSource, /createAdmissionPriceRow/);
+  assert.match(editorSource, /admissionPriceOps\.remove/);
+  assert.doesNotMatch(editorSource, /Add age category/);
+});
+
+test("admission price editor is horizontally usable at narrow widths", () => {
+  for (const selector of [
+    ".cms-admission-price-editor",
+    ".cms-admission-price-scroll",
+    ".cms-admission-price-table",
+  ]) {
+    assert.ok(adminCss.includes(selector), `missing ${selector}`);
+  }
+
+  assert.match(adminCss, /\.cms-admission-price-scroll\s*\{[\s\S]*?overflow-x:\s*auto;/);
+  assert.match(adminCss, /\.cms-admission-price-table\s*\{[\s\S]*?min-width:/);
+});
+
 test("tour editor assigns at most one Explore by Month month", () => {
   assert.match(editorSource, /name="exploreMonth"/);
   assert.match(editorSource, /Not shown/);
@@ -166,6 +202,15 @@ test("tour editor uses structured departure rows and keeps actions available", (
   const actionsIndex = editorSource.indexOf('className="cms-tour-editor-actions"');
   const firstSectionIndex = editorSource.indexOf('<EditorSection title="Tour information">');
   assert.ok(actionsIndex >= 0 && actionsIndex < firstSectionIndex);
+});
+
+test("tour editor watches the departure list through a static form path", () => {
+  assert.match(editorSource, /Form\.useWatch\("departureSchedule", form\)/);
+  assert.match(editorSource, /status=\{departureSchedule\?\.\[field\.name\]\?\.status\}/);
+  assert.doesNotMatch(
+    editorSource,
+    /Form\.useWatch\(\["departureSchedule",\s*name,\s*"status"\],\s*form\)/,
+  );
 });
 
 test("legacy departure migration notice renders both stored values read-only", () => {
