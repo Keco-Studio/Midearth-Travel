@@ -1,45 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import { useState } from "react";
 import type { Tour } from "@/data/tours";
 import { buttonVariants } from "@/components/ui/button";
 import { useLang } from "@/context/lang-context";
 import { cn } from "@/lib/utils";
-import { formatCadCents, formatCadPrice, parseCadPriceToCents } from "@/lib/cad-price";
+import { formatCadPrice, formatCompactCadPrice } from "@/lib/cad-price";
 import { getContactQuoteHref } from "@/lib/contact-prefill";
 import {
   getHotSaleDescription,
   getHotSalePricePresentation,
+  getTourOriginalPrice,
   type ResolvedHotSalePromotion,
 } from "@/lib/hot-sales";
 import { getLocalizedStaticText } from "@/lib/localized-content";
 import { getTourDepartureOptions } from "@/lib/tour-departure-availability";
 import styles from "./tour-booking-panel.module.css";
 
-function getStartingPrice(
-  tour: Pick<Tour, "fares">,
-  promotion: ResolvedHotSalePromotion | undefined,
-): string | null {
-  const promoted = promotion ? getHotSalePricePresentation(promotion).salePrice : null;
-  if (promoted) return promoted;
-
-  const fares = (tour.fares ?? [])
-    .map((fare) => parseCadPriceToCents(fare.price))
-    .filter((price): price is number => price !== null && price > 0);
-  return fares.length > 0 ? formatCadCents(Math.min(...fares)) : null;
-}
-
 export function TourBookingPanel({
   tour,
-  promotion,
   phoneHref,
   phoneLabel,
   displayTitle,
 }: {
   tour: Tour;
-  promotion?: ResolvedHotSalePromotion;
   phoneHref: string;
   phoneLabel: string;
   displayTitle: string;
@@ -60,12 +46,11 @@ export function TourBookingPanel({
     ? getContactQuoteHref(displayTitle)
     : bookingHref;
   const primaryDisabled = Boolean(selected && !selected.bookable && !selected.inquiry);
-  const price = getStartingPrice(tour, promotion);
-  const hotSalePrice = promotion ? getHotSalePricePresentation(promotion) : null;
-  const hotSaleDescription = promotion ? getHotSaleDescription(promotion, lang) : "";
+  const quadPrice = getTourOriginalPrice(tour);
+  const price = quadPrice ? formatCompactCadPrice(quadPrice) : null;
   const primaryLabel = selected?.inquiry
     ? getLocalizedStaticText(lang, "requestQuote")
-    : getLocalizedStaticText(lang, "bookThisTour");
+    : getLocalizedStaticText(lang, "bookNow");
 
   const primaryAction = primaryDisabled ? (
     <span className={cn(buttonVariants(), styles.primaryAction, styles.disabled)} aria-disabled="true">
@@ -74,62 +59,36 @@ export function TourBookingPanel({
   ) : (
     <Link href={primaryHref} className={cn(buttonVariants(), styles.primaryAction)}>
       {primaryLabel}
-      <ArrowRight aria-hidden />
     </Link>
   );
 
   return (
     <>
-      <div className={styles.panel}>
-        <div className={styles.heading}>
-          <div>
-            <h2>{getLocalizedStaticText(lang, "tourFares")}</h2>
-            <p>{getLocalizedStaticText(lang, "perPerson")}</p>
-          </div>
+      <div className={styles.compactPanel}>
+        <p className={styles.compactPrice}>
           {price ? (
-            <div className={styles.startingPrice}>
-              <span>{getLocalizedStaticText(lang, "startingPrice")}</span>
-              <strong>{price}</strong>
-            </div>
-          ) : null}
-        </div>
-
-        {promotion ? (
-          <div className={styles.hotSaleOffer}>
-            <span className={styles.hotSaleLabel}>{getLocalizedStaticText(lang, "hotSales")}</span>
-            {hotSaleDescription ? <strong>{hotSaleDescription}</strong> : null}
-            {hotSalePrice?.salePrice ? (
-              <div className={styles.hotSalePrices}>
-                {hotSalePrice.originalPrice ? <del>{hotSalePrice.originalPrice}</del> : null}
-                <span>{hotSalePrice.salePrice}</span>
-              </div>
-            ) : hotSalePrice?.originalPrice ? (
-              <span className={styles.hotSaleNormalPrice}>
-                {getLocalizedStaticText(lang, "from")} {hotSalePrice.originalPrice}
+            <>
+              <span className={styles.compactPriceLabel}>
+                {getLocalizedStaticText(lang, "perPersonFrom")}
               </span>
-            ) : null}
-          </div>
-        ) : null}
+              <strong className={styles.compactPriceValue}>
+                <span className={styles.visuallyHidden}>CAD </span>
+                {price}
+              </strong>
+            </>
+          ) : (
+            <strong className={styles.compactPriceValue}>
+              {getLocalizedStaticText(lang, "callForQuoteShort")}
+            </strong>
+          )}
+        </p>
 
-        {tour.fares && tour.fares.length > 0 ? (
-          <table className={styles.fares}>
-            <tbody>
-              {tour.fares.map((fare) => (
-                <tr key={fare.label}>
-                  <th scope="row">{fare.label}</th>
-                  <td>{formatCadPrice(fare.price)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className={styles.quoteFallback}>{getLocalizedStaticText(lang, "callForQuote")}</p>
-        )}
-
-        <div className={styles.controls}>
+        <div className={styles.compactControls}>
           {options.length > 0 ? (
             <label className={styles.selectLabel}>
-              <span>{getLocalizedStaticText(lang, "selectDeparture")}</span>
+              <span className={styles.visuallyHidden}>
+                {getLocalizedStaticText(lang, "selectDeparture")}
+              </span>
               <select value={selectedValue} onChange={(event) => setSelectedValue(event.target.value)}>
                 <option value="">{getLocalizedStaticText(lang, "selectDeparture")}</option>
                 {options.map((option) => (
@@ -141,9 +100,8 @@ export function TourBookingPanel({
             </label>
           ) : null}
           {primaryAction}
-          <a href={phoneHref} className={cn(buttonVariants({ variant: "outline" }), styles.phoneAction)}>
-            <Phone aria-hidden />
-            {getLocalizedStaticText(lang, "call")} {phoneLabel}
+          <a href={phoneHref} className={styles.compactPhone}>
+            {phoneLabel}
           </a>
         </div>
       </div>
@@ -167,5 +125,78 @@ export function TourBookingPanel({
         )}
       </div>
     </>
+  );
+}
+
+export function TourFarePanel({
+  tour,
+  promotion,
+  phoneHref,
+  phoneLabel,
+  departureCity,
+}: {
+  tour: Tour;
+  promotion?: ResolvedHotSalePromotion;
+  phoneHref: string;
+  phoneLabel: string;
+  departureCity?: string;
+}) {
+  const { lang } = useLang();
+  const hotSalePrice = promotion ? getHotSalePricePresentation(promotion) : null;
+  const hotSaleDescription = promotion ? getHotSaleDescription(promotion, lang) : "";
+
+  return (
+    <div className={styles.farePanel}>
+      <div className={styles.heading}>
+        <div>
+          <h2>{getLocalizedStaticText(lang, "tourFares")}</h2>
+          <p>
+            {getLocalizedStaticText(lang, "perPerson")}
+            {departureCity ? `, ${getLocalizedStaticText(lang, "from")} ${departureCity}` : ""}
+          </p>
+        </div>
+      </div>
+
+      {promotion ? (
+        <div className={styles.hotSaleOffer}>
+          <span className={styles.hotSaleLabel}>{getLocalizedStaticText(lang, "hotSales")}</span>
+          {hotSaleDescription ? <strong>{hotSaleDescription}</strong> : null}
+          {hotSalePrice?.salePrice ? (
+            <div className={styles.hotSalePrices}>
+              {hotSalePrice.originalPrice ? <del>{hotSalePrice.originalPrice}</del> : null}
+              <span>{hotSalePrice.salePrice}</span>
+            </div>
+          ) : hotSalePrice?.originalPrice ? (
+            <span className={styles.hotSaleNormalPrice}>
+              {getLocalizedStaticText(lang, "from")} {hotSalePrice.originalPrice}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {tour.fares && tour.fares.length > 0 ? (
+        <table className={styles.fares}>
+          <tbody>
+            {tour.fares.map((fare) => (
+              <tr key={fare.label}>
+                <th scope="row">{fare.label}</th>
+                <td>{formatCadPrice(fare.price)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className={styles.quoteFallback}>{getLocalizedStaticText(lang, "callForQuote")}</p>
+      )}
+
+      <div className={styles.fareActions}>
+        <Link href={`/tours/${tour.slug}/book`} className={cn(buttonVariants(), styles.primaryAction)}>
+          {getLocalizedStaticText(lang, "bookThisTour")}
+        </Link>
+        <a href={phoneHref} className={cn(buttonVariants({ variant: "outline" }), styles.phoneAction)}>
+          {getLocalizedStaticText(lang, "call")} {phoneLabel}
+        </a>
+      </div>
+    </div>
   );
 }

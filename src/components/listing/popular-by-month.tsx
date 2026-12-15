@@ -14,6 +14,7 @@ import { getConfiguredContactHref } from "@/lib/tour-content-audit";
 import { getLocalizedStaticText } from "@/lib/localized-content";
 import {
   combineExploreMonthDestinations,
+  getExploreMonthTabLabel,
   resolveExploreByMonthEntries,
 } from "@/lib/explore-by-month";
 import styles from "./browse-sections.module.css";
@@ -25,6 +26,7 @@ type PopularByMonthProps = {
   months?: MonthEntry[];
   tours?: readonly Tour[];
   requireTourMatch?: boolean;
+  showAllMonths?: boolean;
 };
 
 export function PopularByMonth({
@@ -40,6 +42,7 @@ export function PopularByMonth({
   months = destinationsByMonth,
   tours = [],
   requireTourMatch = false,
+  showAllMonths = true,
 }: PopularByMonthProps) {
   const settings = useSiteSettings();
   const { lang } = useLang();
@@ -51,15 +54,17 @@ export function PopularByMonth({
     { requireTourMatch },
   );
   const source = resolvedSource;
-  const panels = [
+  const panels = showAllMonths ? [
     {
       month: "all",
       label: getLocalizedStaticText(lang, "allMonths"),
       destinations: combineExploreMonthDestinations(source),
     },
     ...source,
-  ];
-  const [selectedMonth, setSelectedMonth] = useState("all");
+  ] : source;
+  const [selectedMonth, setSelectedMonth] = useState(
+    showAllMonths ? "all" : source[0]?.month ?? "",
+  );
   const active = panels.some((month) => month.month === selectedMonth)
     ? selectedMonth
     : panels[0]?.month ?? "";
@@ -84,12 +89,15 @@ export function PopularByMonth({
             className={`${styles.monthTab} ${active === item.month ? styles.monthTabActive : ""}`}
             onClick={() => setSelectedMonth(item.month)}
           >
-            {item.month === "all" ? item.label : item.month}
+            {item.month === "all" ? item.label : getExploreMonthTabLabel(item.month, lang)}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" aria-label={panel.label}>
+      <div
+        role="tabpanel"
+        aria-label={panel.month === "all" ? panel.label : getExploreMonthTabLabel(panel.month, lang)}
+      >
         <div className={styles.destGrid}>
           {panel.destinations.length === 0 ? (
             <p className={styles.monthEmpty} role="status">

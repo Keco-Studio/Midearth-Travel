@@ -15,11 +15,20 @@ export function DepartureStatusBadge({
   departure: TourDeparture;
   lang: TourLanguage;
 }) {
-  if (!departure.statusVisible) return null;
-
   return (
-    <span className={`${styles.badge} ${styles[departure.status]}`}>
-      {getTourDepartureStatusLabel(departure, lang)}
+    <span
+      className={`${styles.badge} ${
+        departure.statusVisible ? styles[departure.status] : styles.dateOnly
+      }`}
+    >
+      <time className={styles.date} dateTime={departure.date}>
+        {formatTourDepartureDate(departure.date, lang)}
+      </time>
+      {departure.statusVisible ? (
+        <span className={styles.status}>
+          {getTourDepartureStatusLabel(departure, lang)}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -36,17 +45,11 @@ export function DepartureStatusList({
   return (
     <section
       className={styles.schedule}
-      aria-labelledby="departure-status-title"
+      aria-label={getLocalizedStaticText(lang, "departures")}
     >
-      <h2 id="departure-status-title" className={styles.title}>
-        {getLocalizedStaticText(lang, "departures")}
-      </h2>
       <ul className={styles.list}>
         {departures.map((departure) => (
-          <li key={departure.id} className={styles.row}>
-            <time className={styles.date} dateTime={departure.date}>
-              {formatTourDepartureDate(departure.date, lang)}
-            </time>
+          <li key={departure.id} className={styles.item}>
             <DepartureStatusBadge departure={departure} lang={lang} />
           </li>
         ))}

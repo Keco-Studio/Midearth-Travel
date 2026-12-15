@@ -24,7 +24,7 @@ import {
 import { TourDetailHeader } from "@/components/tour/tour-detail-header";
 import { TourPdfDownload } from "@/components/tour/tour-pdf-download";
 import { DepartureStatusList } from "@/components/tour/departure-status";
-import { TourBookingPanel } from "@/components/tour/tour-booking-panel";
+import { TourBookingPanel, TourFarePanel } from "@/components/tour/tour-booking-panel";
 import { AdmissionPriceTable } from "@/components/tour/admission-price-table";
 import { useLang } from "@/context/lang-context";
 import { useSiteSettings } from "@/context/site-settings-context";
@@ -277,37 +277,11 @@ export function TourDetail({
                 </section>
               ) : null}
 
-              {(included.length > 0 || notIncluded.length > 0) && (
-                <section className={styles.inclusionGrid}>
-                  {included.length > 0 && (
-                    <div className={styles.includedCard}>
-                      <div className={styles.includedHead}>{getLocalizedStaticText(lang, "included")}</div>
-                      <ul className={styles.includedList}>
-                        {included.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {notIncluded.length > 0 && (
-                    <div className={styles.notIncludedCard}>
-                      <div className={styles.notIncludedHead}>{getLocalizedStaticText(lang, "notIncluded")}</div>
-                      <ul className={styles.notIncludedList}>
-                        {notIncluded.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </section>
-              )}
             </div>
 
             <aside className={styles.overviewAside}>
               <TourBookingPanel
                 tour={tour}
-                promotion={promotion}
                 phoneHref={phoneHref}
                 phoneLabel={phoneLabel}
                 displayTitle={displayTitle}
@@ -386,6 +360,32 @@ export function TourDetail({
                 </div>
               )}
 
+              {(included.length > 0 || notIncluded.length > 0) && (
+                <section className={styles.inclusionGrid}>
+                  {included.length > 0 && (
+                    <div className={styles.includedCard}>
+                      <div className={styles.includedHead}>{getLocalizedStaticText(lang, "included")}</div>
+                      <ul className={styles.includedList}>
+                        {included.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {notIncluded.length > 0 && (
+                    <div className={styles.notIncludedCard}>
+                      <div className={styles.notIncludedHead}>{getLocalizedStaticText(lang, "notIncluded")}</div>
+                      <ul className={styles.notIncludedList}>
+                        {notIncluded.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </section>
+              )}
+
               {tour.policies && tour.policies.length > 0 && (
                 <section
                   className={styles.policyList}
@@ -417,6 +417,14 @@ export function TourDetail({
                   ))}
                 </section>
               )}
+
+              <TourFarePanel
+                tour={tour}
+                promotion={promotion}
+                phoneHref={phoneHref}
+                phoneLabel={phoneLabel}
+                departureCity={departureCity}
+              />
             </aside>
           </div>
           <AdmissionPriceTable rows={tour.admissionPrices ?? []} lang={lang} />

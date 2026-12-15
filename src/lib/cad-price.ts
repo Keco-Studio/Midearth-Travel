@@ -2,6 +2,14 @@ const cadNumberFormatter = new Intl.NumberFormat("en-CA", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+const compactWholeCadFormatter = new Intl.NumberFormat("en-CA", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+const compactFractionalCadFormatter = new Intl.NumberFormat("en-CA", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export function formatCadCents(cents: number): string {
   if (!Number.isSafeInteger(cents) || cents < 0) {
@@ -32,6 +40,16 @@ export function parseCadPriceToCents(value: string): number | null {
 export function formatCadPrice(value: string): string {
   const cents = parseCadPriceToCents(value);
   return cents === null ? value : formatCadCents(cents);
+}
+
+export function formatCompactCadPrice(value: string): string {
+  const cents = parseCadPriceToCents(value);
+  if (cents === null) return value;
+
+  const formatter = cents % 100 === 0
+    ? compactWholeCadFormatter
+    : compactFractionalCadFormatter;
+  return `$${formatter.format(cents / 100)}`;
 }
 
 export function formatCurrencyAmount(

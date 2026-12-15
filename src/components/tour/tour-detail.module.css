@@ -135,11 +135,14 @@
 .itineraryBookingCta {
   display: flex;
   justify-content: flex-start;
+  flex: 0 0 auto;
 }
 
 .departureBookingLead {
-  display: grid;
-  gap: 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
 }
 
 .itineraryBookingButton {
@@ -147,6 +150,10 @@
 }
 
 @media (max-width: 639px) {
+  .itineraryBookingCta {
+    width: 100%;
+  }
+
   .itineraryBookingButton {
     width: 100%;
   }
