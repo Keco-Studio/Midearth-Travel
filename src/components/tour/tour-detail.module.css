@@ -263,6 +263,7 @@
   .overviewBlock {
     grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
     grid-template-rows: auto auto;
+    align-items: stretch;
   }
 
   .pdfDownloadSlot {
@@ -288,7 +289,7 @@
   .overviewAside {
     grid-column: 2;
     grid-row: 2;
-    align-self: start;
+    align-self: stretch;
   }
 }
 
@@ -469,7 +470,7 @@
     grid-template-columns: 1fr;
   }
 
-  .tourBody {
+  .tourPage {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }

@@ -45,3 +45,29 @@ test("places booking before essentials and groups inclusions responsively", () =
     /@media \(max-width:\s*767px\)[\s\S]*\.inclusionGrid\s*\{[^}]*grid-template-columns:\s*1fr;/,
   );
 });
+
+test("stretches the desktop sidebar across the itinerary grid row", () => {
+  assert.match(
+    detailCss,
+    /@media \(min-width:\s*1024px\)[\s\S]*\.overviewBlock\s*\{[^}]*align-items:\s*stretch;/,
+  );
+  assert.match(
+    detailCss,
+    /@media \(min-width:\s*1024px\)[\s\S]*\.overviewAside\s*\{[^}]*align-self:\s*stretch;/,
+  );
+  assert.match(
+    panelCss,
+    /@media \(min-width:\s*1024px\)[\s\S]*\.panel\s*\{[^}]*position:\s*sticky;/,
+  );
+});
+
+test("reserves mobile booking-bar clearance on the wrapper containing the final CTA", () => {
+  assert.match(
+    detail,
+    /<main\s+className=\{cn\([\s\S]*?styles\.tourPage[\s\S]*?\)\}>/,
+  );
+  assert.match(
+    detailCss,
+    /@media \(max-width:\s*767px\)[\s\S]*\.tourPage\s*\{[^}]*padding-bottom:\s*calc\(4\.5rem\s*\+\s*env\(safe-area-inset-bottom\)\);/,
+  );
+});

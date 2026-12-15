@@ -134,7 +134,7 @@ export function TourDetail({
     : "";
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className={cn("min-h-screen bg-background", styles.tourPage)}>
       <Navbar />
 
       <TourDetailHeader images={gallery} alt={displayTitle}>
