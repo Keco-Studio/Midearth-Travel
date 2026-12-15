@@ -137,6 +137,11 @@
   justify-content: flex-start;
 }
 
+.departureBookingLead {
+  display: grid;
+  gap: 1rem;
+}
+
 .itineraryBookingButton {
   min-width: 13rem;
 }
@@ -265,6 +270,11 @@
     grid-row: 1;
   }
 
+  .departureBookingLead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
   .itineraryBookingCta {
     grid-column: 1;
     grid-row: 1;
@@ -279,8 +289,6 @@
     grid-column: 2;
     grid-row: 2;
     align-self: start;
-    position: sticky;
-    top: 7rem;
   }
 }
 
@@ -450,6 +458,22 @@
   background: #fdfaf4;
 }
 
+.inclusionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 767px) {
+  .inclusionGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .tourBody {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 .includedHead,
 .notIncludedHead {
   margin-bottom: 14px;
@@ -509,44 +533,4 @@
     bottom: 12px;
     right: 12px;
   }
-}
-.hotSaleOffer {
-  display: grid;
-  gap: 6px;
-  border-bottom: 1px solid var(--border);
-  background: #fff7e8;
-  padding: 16px 24px;
-  color: var(--ink);
-}
-
-.hotSaleLabel {
-  color: var(--terra);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hotSalePrices {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.hotSalePrices del {
-  color: var(--ink-muted);
-  font-size: 0.82rem;
-}
-
-.hotSalePrices span {
-  color: var(--terra);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.hotSaleNormalPrice {
-  font-size: 0.9rem;
-  font-weight: 600;
 }

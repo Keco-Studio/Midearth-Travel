@@ -1,0 +1,237 @@
+.panel {
+  overflow: hidden;
+  border: 1px solid #ded5c5;
+  border-radius: 1rem;
+  background: #fdfaf4;
+  box-shadow: 0 0.7rem 2rem rgba(42, 34, 20, 0.1);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e8e2d4;
+}
+
+.heading h2,
+.heading p {
+  margin: 0;
+}
+
+.heading h2 {
+  color: #24211c;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.heading p,
+.startingPrice span,
+.mobilePrice span {
+  color: #746d62;
+  font-size: 0.72rem;
+}
+
+.startingPrice {
+  display: grid;
+  text-align: right;
+}
+
+.startingPrice strong {
+  color: #163530;
+  font-size: 1.05rem;
+}
+
+.hotSaleOffer {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #e8e2d4;
+  background: #fff3da;
+  color: #292620;
+}
+
+.hotSaleLabel {
+  color: #a94020;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hotSalePrices {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hotSalePrices del {
+  color: #7a746a;
+  font-size: 0.82rem;
+}
+
+.hotSalePrices span {
+  color: #a94020;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.hotSaleNormalPrice {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.fares {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.fares tr {
+  border-bottom: 1px solid #ebe4d8;
+}
+
+.fares th,
+.fares td {
+  padding: 0.7rem 1.5rem;
+}
+
+.fares th {
+  color: #6d675e;
+  font-weight: 500;
+  text-align: left;
+}
+
+.fares td {
+  color: #292620;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.quoteFallback {
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+  color: #6d675e;
+  font-size: 0.875rem;
+}
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem 1.5rem;
+  border-top: 1px solid #e8e2d4;
+}
+
+.selectLabel {
+  display: grid;
+  gap: 0.45rem;
+  color: #4f4a42;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.selectLabel select {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #bcb3a5;
+  border-radius: 0.6rem;
+  background: #fff;
+  padding: 0 2.25rem 0 0.75rem;
+  color: #24211c;
+  font: inherit;
+  font-weight: 500;
+}
+
+.selectLabel select:focus-visible,
+.phoneAction:focus-visible,
+.primaryAction:focus-visible,
+.mobilePhone:focus-visible,
+.mobilePrimary:focus-visible {
+  outline: 3px solid rgba(197, 72, 31, 0.35);
+  outline-offset: 2px;
+}
+
+.primaryAction,
+.phoneAction {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.phoneAction {
+  border-width: 2px;
+}
+
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.mobileBar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .panel {
+    position: sticky;
+    top: 7rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobileBar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem minmax(7.5rem, auto);
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 4.5rem;
+    padding: 0.65rem max(0.75rem, env(safe-area-inset-right)) calc(0.65rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    border-top: 1px solid #d9d0c0;
+    background: rgba(253, 250, 244, 0.98);
+    box-shadow: 0 -0.5rem 1.5rem rgba(42, 34, 20, 0.14);
+    backdrop-filter: blur(12px);
+  }
+
+  .mobilePrice {
+    display: grid;
+    min-width: 0;
+  }
+
+  .mobilePrice strong {
+    overflow: hidden;
+    color: #163530;
+    font-size: 0.86rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mobilePhone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid #163530;
+    border-radius: 999px;
+    color: #163530;
+  }
+
+  .mobilePhone svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .mobilePrimary {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 0.82rem;
+  }
+}
