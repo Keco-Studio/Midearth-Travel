@@ -1,6 +1,17 @@
+import type { TourDeparture } from "../types/tour-departure.ts";
+import {
+  formatTourDepartureDate,
+  getTourDepartureStatusLabel,
+  isTourDepartureBookable,
+  isTourDepartureInquiry,
+} from "./tour-departures.ts";
+
 export type TourDepartureOption = {
   value: string;
   label: string;
+  statusLabel: string;
+  bookable: boolean;
+  inquiry: boolean;
   soldOut: boolean;
 };
 
@@ -8,9 +19,26 @@ const SOLD_OUT_PATTERN = /\bsold\s*out\b|售罄/iu;
 
 export function getTourDepartureOptions(
   lang: "en" | "zh",
+  schedule: readonly TourDeparture[] | undefined,
   departures: readonly string[],
   localizedDepartures: readonly string[],
 ): TourDepartureOption[] {
+  if (schedule && schedule.length > 0) {
+    return schedule.map((departure) => {
+      const bookable = isTourDepartureBookable(departure);
+      const inquiry = isTourDepartureInquiry(departure);
+
+      return {
+        value: departure.date,
+        label: formatTourDepartureDate(departure.date, lang),
+        statusLabel: getTourDepartureStatusLabel(departure, lang),
+        bookable,
+        inquiry,
+        soldOut: !bookable && !inquiry,
+      };
+    });
+  }
+
   const english = normalizeDepartures(departures);
   const localized = normalizeDepartures(localizedDepartures);
   const selected = lang === "zh" && localized.length > 0 ? localized : english;
@@ -22,7 +50,16 @@ export function getTourDepartureOptions(
       ? `${value}${lang === "zh" ? "（售罄）" : " (Sold Out)"}`
       : value;
 
-    return { value, label, soldOut };
+    return {
+      value,
+      label,
+      statusLabel: soldOut
+        ? lang === "zh" ? "已售罄" : "Sold out"
+        : lang === "zh" ? "接受预订" : "Accepting bookings",
+      bookable: !soldOut,
+      inquiry: false,
+      soldOut,
+    };
   });
 }
 
@@ -32,7 +69,7 @@ export function isBookableTourDeparture(
 ): boolean {
   const normalizedSelection = selection.trim();
   return Boolean(normalizedSelection) && options.some(
-    (option) => option.value === normalizedSelection && !option.soldOut,
+    (option) => option.value === normalizedSelection && option.bookable,
   );
 }
 

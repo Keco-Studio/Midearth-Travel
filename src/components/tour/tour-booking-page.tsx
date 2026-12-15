@@ -68,13 +68,29 @@ export function TourBookingPage({
   tour,
   content,
   backgroundImage,
+  initialDeparture,
 }: {
   tour: Tour;
   content: ContentData;
   backgroundImage: string;
+  initialDeparture?: string;
 }) {
   const { lang } = useLang();
-  const [form, setForm] = useState<BookingForm>(emptyForm);
+  const departureOptions = getTourDepartureOptions(
+    lang,
+    tour.departureSchedule,
+    tour.departures ?? [],
+    tour.localizedDepartures ?? [],
+  );
+  const [form, setForm] = useState<BookingForm>(() => ({
+    ...emptyForm,
+    departureDate: initialDeparture && isBookableTourDeparture(
+      initialDeparture,
+      departureOptions,
+    )
+      ? initialDeparture
+      : "",
+  }));
   const [step, setStep] = useState<"form" | "review" | "inquiry-success">("form");
   const [bookingId, setBookingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -95,11 +111,6 @@ export function TourBookingPage({
 
   const title = getLocalizedTourValue(lang, tour.localizedTitle, getTourDisplayTitle(tour));
   const duration = getLocalizedTourValue(lang, tour.localizedDuration, tour.duration);
-  const departureOptions = getTourDepartureOptions(
-    lang,
-    tour.departures ?? [],
-    tour.localizedDepartures ?? [],
-  );
   const departureIsBookable = isBookableTourDeparture(
     form.departureDate,
     departureOptions,
@@ -440,7 +451,7 @@ export function TourBookingPage({
                         <option
                           key={departure.value}
                           value={departure.value}
-                          disabled={departure.soldOut}
+                          disabled={!departure.bookable}
                         >
                           {departure.label}
                         </option>

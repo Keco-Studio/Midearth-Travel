@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ departure?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: Props) {
@@ -18,8 +19,14 @@ export async function generateMetadata({ params }: Props) {
   return { title: tour ? `Book ${tour.pageTitle ?? tour.title} | Midearth Travel` : "Tour Not Found" };
 }
 
-export default async function TourBookingRoute({ params }: Props) {
-  const { slug } = await params;
+export default async function TourBookingRoute({ params, searchParams }: Props) {
+  const [{ slug }, { departure: requestedDeparture }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  const departure = Array.isArray(requestedDeparture)
+    ? requestedDeparture[0]
+    : requestedDeparture;
   const [tours, modules] = await Promise.all([
     loadPublishedTours(),
     loadPublishedHomeModules(),
@@ -39,6 +46,7 @@ export default async function TourBookingRoute({ params }: Props) {
         tour={tour}
         content={content}
         backgroundImage={backgroundImage}
+        initialDeparture={departure}
       />
       <Footer />
     </>

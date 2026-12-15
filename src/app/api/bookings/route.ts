@@ -19,6 +19,7 @@ export async function POST(request: Request) {
       input.departureDate,
       getTourDepartureOptions(
         input.locale,
+        tour.departureSchedule,
         tour.departures ?? [],
         tour.localizedDepartures ?? [],
       ),
