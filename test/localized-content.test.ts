@@ -40,6 +40,10 @@ test("resolves listing card and tour detail labels from the selected language", 
   assert.equal(getLocalizedStaticText("zh", "from"), "起价");
   assert.equal(getLocalizedStaticText("zh", "dayByDay"), "每日行程");
   assert.equal(getLocalizedStaticText("zh", "tourFares"), "行程价格");
+  assert.equal(getLocalizedStaticText("en", "selectDeparture"), "Select a departure");
+  assert.equal(getLocalizedStaticText("zh", "selectDeparture"), "选择出发日期");
+  assert.equal(getLocalizedStaticText("en", "startingPrice"), "Starting price");
+  assert.equal(getLocalizedStaticText("zh", "startingPrice"), "起价");
   assert.equal(getLocalizedStaticText("zh", "callForQuote"), "请联系我们获取报价。价格因季节和房型而异。");
   assert.equal(getLocalizedStaticText("zh", "hotSales"), "热门优惠");
   assert.equal(getLocalizedStaticText("zh", "category"), "分类");

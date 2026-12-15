@@ -8,6 +8,7 @@ import {
   UploadOutlined,
 } from "@ant-design/icons";
 import {
+  Alert,
   App,
   Button,
   Col,
@@ -24,6 +25,7 @@ import {
   Select,
 } from "antd";
 import { useMemo, useState } from "react";
+import type { FormInstance, FormListFieldData } from "antd";
 import type { ReactNode } from "react";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import {
@@ -37,7 +39,9 @@ import {
   EXPLORE_MONTH_KEYS,
   EXPLORE_MONTH_LABELS,
 } from "@/lib/explore-by-month";
+import { createTourDeparture } from "@/lib/tour-departures";
 import type { TourRecord } from "@/types/cms";
+import type { TourDepartureStatus } from "@/types/tour-departure";
 
 type TourEditorProps = {
   tour: TourRecord;
@@ -59,6 +63,14 @@ const exploreMonthOptions = [
     value,
     label: EXPLORE_MONTH_LABELS[value],
   })),
+];
+
+const departureStatusOptions: { value: TourDepartureStatus; label: string }[] = [
+  { value: "accepting", label: "Accepting bookings" },
+  { value: "limited", label: "Limited seats" },
+  { value: "soldOut", label: "Sold out" },
+  { value: "upcoming", label: "Coming soon" },
+  { value: "inquiry", label: "Inquiries welcome" },
 ];
 
 const requiredRules = {
@@ -249,6 +261,13 @@ export function TourEditor({
         requiredMark="optional"
         onFinish={handleFinish}
       >
+        <div className="cms-tour-editor-actions">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button type="primary" htmlType="submit" className="cms-primary-action">
+            Update
+          </Button>
+        </div>
+
         <Form.Item name="image" hidden>
           <Input />
         </Form.Item>
@@ -333,17 +352,55 @@ export function TourEditor({
         </EditorSection>
 
         <EditorSection title="Schedule and highlights">
+          {tour.departureSchedule === undefined && (tour.departures || tour.localizedDepartures) ? (
+            <Alert
+              className="cms-tour-editor-legacy-departures"
+              type="info"
+              showIcon
+              message="Legacy departure dates need migration"
+              description={
+                <div className="cms-tour-editor-legacy-departure-content">
+                  <p>
+                    The existing dates remain published until you add complete dates below.
+                    Create structured rows with the date picker to manage availability.
+                  </p>
+                  {tour.departures ? (
+                    <div>
+                      <strong>Stored English departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.departures}</pre>
+                    </div>
+                  ) : null}
+                  {tour.localizedDepartures ? (
+                    <div>
+                      <strong>Stored Chinese departures</strong>
+                      <pre className="cms-tour-editor-legacy-value">{tour.localizedDepartures}</pre>
+                    </div>
+                  ) : null}
+                </div>
+              }
+            />
+          ) : null}
+          <Form.List name="departureSchedule">
+            {(fields, { add, remove }) => (
+              <div className="cms-tour-departure-list">
+                {fields.map((field) => (
+                  <DepartureEditorRow
+                    field={field}
+                    form={form}
+                    key={field.key}
+                    onRemove={() => remove(field.name)}
+                  />
+                ))}
+                <Button
+                  type="dashed"
+                  onClick={() => add(createTourDeparture(`departure-${Date.now()}`))}
+                >
+                  Add departure
+                </Button>
+              </div>
+            )}
+          </Form.List>
           <Row gutter={[16, 0]}>
-            <Col xs={24} lg={12}>
-              <Form.Item name="departures" label="Departure dates (English)">
-                <Input.TextArea rows={3} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} lg={12}>
-              <Form.Item name="localizedDepartures" label="Departure dates (Chinese)">
-                <Input.TextArea rows={3} />
-              </Form.Item>
-            </Col>
             <Col xs={24} lg={12}>
               <Form.Item name="highlights" label="Highlights (English)">
                 <Input.TextArea rows={4} />
@@ -716,13 +773,66 @@ export function TourEditor({
           </Row>
         </EditorSection>
 
-        <div className="cms-tour-editor-actions">
-          <Button onClick={onCancel}>Cancel</Button>
-          <Button type="primary" htmlType="submit" className="cms-primary-action">
-            Update
-          </Button>
-        </div>
       </Form>
+    </div>
+  );
+}
+
+function DepartureEditorRow({
+  field,
+  form,
+  onRemove,
+}: {
+  field: FormListFieldData;
+  form: FormInstance<TourRecord>;
+  onRemove: () => void;
+}) {
+  const { name } = field;
+  const status = Form.useWatch(["departureSchedule", name, "status"], form) as
+    | TourDepartureStatus
+    | undefined;
+
+  return (
+    <div className="cms-tour-departure-row">
+      <Form.Item name={[name, "id"]} hidden>
+        <Input />
+      </Form.Item>
+      <Form.Item
+        name={[name, "date"]}
+        label="Departure date"
+        rules={[{ required: true, message: "Select a complete departure date" }]}
+      >
+        <Input type="date" />
+      </Form.Item>
+      <Form.Item
+        name={[name, "statusVisible"]}
+        label="Show status"
+        valuePropName="checked"
+      >
+        <Switch checkedChildren="Yes" unCheckedChildren="No" />
+      </Form.Item>
+      <Form.Item name={[name, "status"]} label="Booking status">
+        <Select
+          options={departureStatusOptions}
+          onChange={(nextStatus: TourDepartureStatus) => {
+            if (nextStatus === "limited" && form.getFieldValue(["departureSchedule", name, "remainingSeats"]) === undefined) {
+              form.setFieldValue(["departureSchedule", name, "remainingSeats"], 10);
+            }
+          }}
+        />
+      </Form.Item>
+      {status === "limited" ? (
+        <Form.Item
+          name={[name, "remainingSeats"]}
+          label="Remaining seats"
+          rules={[{ required: true, type: "number", min: 0, message: "Enter remaining seats" }]}
+        >
+          <InputNumber min={0} precision={0} style={{ width: "100%" }} />
+        </Form.Item>
+      ) : null}
+      <Button danger icon={<DeleteOutlined />} onClick={onRemove} aria-label="Remove departure">
+        Remove
+      </Button>
     </div>
   );
 }

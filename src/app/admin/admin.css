@@ -434,12 +434,17 @@
 }
 
 .cms-synced-horizontal-scrollbar {
+  position: sticky;
+  top: 56px;
+  z-index: 8;
   width: calc(100% - 60px);
   height: 16px;
   margin: 12px 30px 8px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-gutter: stable;
+  background: #fff;
+  border-bottom: 1px solid #e4ded1;
 }
 
 .cms-synced-horizontal-scrollbar[hidden] {
@@ -750,10 +755,61 @@
 }
 
 .cms-tour-editor .cms-tour-editor-actions {
+  position: sticky;
+  top: 56px;
+  z-index: 9;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding-top: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #e4ded1;
+  background: #fffaf1;
+  box-shadow: 0 4px 10px rgba(18, 49, 43, 0.06);
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departures {
+  margin-bottom: 20px;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departure-content {
+  display: grid;
+  gap: 12px;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-departure-content p {
+  margin: 0;
+}
+
+.cms-tour-editor .cms-tour-editor-legacy-value {
+  margin: 4px 0 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cms-tour-editor .cms-tour-departure-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.cms-tour-editor .cms-tour-departure-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.1fr) minmax(120px, 0.7fr) minmax(190px, 1fr) minmax(150px, 0.8fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #e4ded1;
+  background: #fff;
+}
+
+.cms-tour-editor .cms-tour-departure-row .ant-form-item {
+  margin-bottom: 0;
+}
+
+.cms-tour-editor .cms-tour-departure-row > .ant-btn {
+  margin-bottom: 4px;
 }
 
 .cms-inline-image-field {
@@ -779,6 +835,17 @@
   }
 }
 
+@media (max-width: 767px) {
+  .cms-tour-editor .cms-tour-departure-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cms-tour-editor .cms-tour-departure-row > .ant-btn {
+    width: 100%;
+    margin-bottom: 0;
+  }
+}
+
 @media (max-width: 575px) {
   .cms-tour-editor {
     padding-top: 0;
@@ -798,6 +865,10 @@
 
   .cms-tour-editor .cms-tour-editor-actions .ant-btn {
     flex: 1 1 0;
+  }
+
+  .cms-tour-editor .cms-tour-editor-actions {
+    padding-inline: 16px;
   }
 
   .cms-rich-text-toolbar {

@@ -249,6 +249,29 @@ test("loads published CMS copy and the resolved page background for tour booking
   assert.match(component, /backgroundImage/);
 });
 
+test("preselects only known bookable structured departures and enforces them on the server", () => {
+  const bookingPageSource = readFileSync(
+    new URL("../src/components/tour/tour-booking-page.tsx", import.meta.url),
+    "utf8",
+  );
+  const bookingRouteSource = readFileSync(
+    new URL("../src/app/tours/[slug]/book/page.tsx", import.meta.url),
+    "utf8",
+  );
+  const apiSource = readFileSync(
+    new URL("../src/app/api/bookings/route.ts", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(bookingPageSource, /initialDeparture\?: string/);
+  assert.match(
+    bookingRouteSource,
+    /searchParams: Promise<\{ departure\?: string \| string\[\] \}>/,
+  );
+  assert.match(bookingRouteSource, /initialDeparture=\{departure\}/);
+  assert.match(apiSource, /tour\.departureSchedule/);
+});
+
 test("keeps room selection rows free of a card shell", () => {
   const css = readFileSync(
     new URL(

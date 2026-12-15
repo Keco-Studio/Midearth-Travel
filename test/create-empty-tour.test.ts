@@ -23,3 +23,9 @@ test("starts new tours with room selection visible and no legacy room price", ()
   assert.equal("roomPriceCents" in tour, false);
   assert.equal("roomPrices" in tour, false);
 });
+
+test("starts new tours with an empty structured departure schedule", () => {
+  const created = createEmptyTourRecord();
+
+  assert.deepEqual(created.departureSchedule, []);
+});

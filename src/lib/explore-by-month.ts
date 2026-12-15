@@ -92,6 +92,40 @@ export function getExploreByMonthEntries(content: Record<string, unknown>): Mont
   return parseMonthEntries(content[EXPLORE_MONTHS_DATA_KEY]);
 }
 
+/**
+ * Builds the virtual All-month panel from entries that have already been
+ * resolved and filtered by the caller. The first matching tour stays in the
+ * current month order, and returned cards cannot mutate the source content.
+ */
+export function combineExploreMonthDestinations(
+  entries: readonly MonthEntry[],
+): MonthDestination[] {
+  const seen = new Set<string>();
+  const destinations: MonthDestination[] = [];
+
+  for (const entry of entries) {
+    for (const destination of entry.destinations) {
+      const key = getExploreDestinationKey(destination);
+      if (seen.has(key)) continue;
+
+      seen.add(key);
+      destinations.push({ ...destination });
+    }
+  }
+
+  return destinations;
+}
+
+function getExploreDestinationKey(destination: MonthDestination): string {
+  const tourSlug = destination.tourSlug?.trim();
+  if (tourSlug) return `tour:${tourSlug}`;
+
+  const id = destination.id?.trim();
+  if (id) return `id:${id}`;
+
+  return `destination:${destination.name.trim()}:${destination.href?.trim() ?? ""}`;
+}
+
 export function isExploreMonthKey(value: unknown): value is ExploreMonthKey {
   return typeof value === "string" && EXPLORE_MONTH_KEYS.includes(
     value as ExploreMonthKey,

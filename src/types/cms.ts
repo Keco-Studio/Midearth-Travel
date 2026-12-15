@@ -2,6 +2,7 @@ import type { BookingLocale } from "@/lib/payment-domain";
 import type { TourAddOn } from "@/lib/tour-add-ons";
 import type { ExploreMonthKey } from "@/lib/explore-by-month";
 import type { RoomSelection, RoomType } from "@/lib/room-pricing";
+import type { TourDeparture } from "./tour-departure.ts";
 
 export type ContentStatus = "published" | "draft" | "unpublished";
 
@@ -97,6 +98,7 @@ export type TourRecord = {
   localizedDepartureCity: string;
   departures: string;
   localizedDepartures: string;
+  departureSchedule?: TourDeparture[];
   highlights: string;
   localizedHighlights: string;
   description: string;
