@@ -160,11 +160,28 @@
 }
 
 .headline {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 900px;
   margin-bottom: 2.25rem;
   padding: 0.5rem 0.75rem;
   border-radius: 12px;
+}
+
+.headline::before {
+  position: absolute;
+  inset: -42% -18%;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 253, 244, 0.78) 0%,
+    rgba(255, 250, 232, 0.38) 44%,
+    transparent 76%
+  );
+  filter: blur(18px);
 }
 
 .title {
@@ -350,6 +367,8 @@
 }
 
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -368,6 +387,21 @@
     box-shadow 0.2s,
     border-color 0.2s,
     background 0.2s;
+}
+
+.card::before {
+  position: absolute;
+  inset: -14px;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 248, 220, 0.58),
+    transparent 72%
+  );
+  filter: blur(13px);
+  opacity: 0.42;
 }
 
 .cardIconImage {
