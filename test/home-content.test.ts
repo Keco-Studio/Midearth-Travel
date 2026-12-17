@@ -86,6 +86,26 @@ test("seeds the Hero with one CMS-managed background slide", () => {
   assert.equal(slides[0]?.enabled, true);
 });
 
+test("seeds independent Hero title and subtitle font-size sliders by language", () => {
+  const expected = [
+    ["titleMainFontSizeEn", 60, 36, 80],
+    ["titleMainFontSizeZh", 64, 36, 80],
+    ["subtitleFontSizeEn", 26, 18, 40],
+    ["subtitleFontSizeZh", 26, 18, 40],
+  ] as const;
+
+  for (const [key, defaultValue, min, max] of expected) {
+    const field = heroSeed.fields.find((candidate) => candidate.key === key);
+
+    assert.equal(field?.type, "slider");
+    assert.equal(field?.defaultValue, defaultValue);
+    assert.equal(field?.min, min);
+    assert.equal(field?.max, max);
+    assert.equal(field?.step, 1);
+    assert.equal(heroSeed.data[key], defaultValue);
+  }
+});
+
 test("seeds Hot Sales as a dedicated module before Featured Tours", () => {
   const hotSalesIndex = homeModuleSeeds.findIndex(
     (module) => module.id === "hotSales",

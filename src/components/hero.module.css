@@ -194,7 +194,11 @@
 
 .titleMain {
   display: block;
-  font-size: clamp(36px, 5vw, 60px);
+  font-size: clamp(
+    var(--hero-title-mobile, 36px),
+    5vw,
+    var(--hero-title-desktop, 60px)
+  );
   font-weight: 600;
   letter-spacing: -0.025em;
   color: #000;
@@ -202,7 +206,11 @@
 
 .titleMain:lang(zh) {
   font-family: "STXingkai", "ZCOOL XiaoWei", serif;
-  font-size: clamp(38px, 5.3vw, 64px);
+  font-size: clamp(
+    var(--hero-title-mobile, 38px),
+    5.3vw,
+    var(--hero-title-desktop, 64px)
+  );
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0.08em;
@@ -211,7 +219,11 @@
 .subtitle {
   margin: 0 0 1.15rem;
   font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-  font-size: clamp(18px, 2.2vw, 26px);
+  font-size: clamp(
+    var(--hero-subtitle-mobile, 18px),
+    2.2vw,
+    var(--hero-subtitle-desktop, 26px)
+  );
   font-weight: 500;
   line-height: 1.2;
   color: #000;

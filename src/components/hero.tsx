@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type FocusEvent } from "react";
+import { useState, type CSSProperties, type FocusEvent } from "react";
 import { HeroBroadcast } from "@/components/hero-broadcast";
 import { HeroSlideshow } from "@/components/hero-slideshow";
 import { HomepageTourSearch } from "@/components/homepage-tour-search";
@@ -21,6 +21,7 @@ import { getLocalizedContent } from "@/lib/localized-content";
 import {
   getHeroBroadcastContent,
   getHeroFeatureCards,
+  getHeroTypography,
 } from "@/lib/hero-content";
 import styles from "./hero.module.css";
 
@@ -45,6 +46,13 @@ export function Hero({
   const secondaryButtonLink = "#contact";
   const broadcast = getHeroBroadcastContent(content, lang);
   const featureCards = getHeroFeatureCards(content, lang);
+  const typography = getHeroTypography(content, lang);
+  const typographyStyle = {
+    "--hero-title-mobile": `${typography.title.mobile}px`,
+    "--hero-title-desktop": `${typography.title.desktop}px`,
+    "--hero-subtitle-mobile": `${typography.subtitle.mobile}px`,
+    "--hero-subtitle-desktop": `${typography.subtitle.desktop}px`,
+  } as CSSProperties;
   const stats = [
     {
       value: getLocalizedContent(content, "stat1Value", lang, "20+"),
@@ -63,6 +71,7 @@ export function Hero({
   return (
     <section
       className={styles.hero}
+      style={typographyStyle}
       onBlurCapture={(event: FocusEvent<HTMLElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           setFocused(false);
