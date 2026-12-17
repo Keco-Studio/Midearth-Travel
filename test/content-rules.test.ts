@@ -76,3 +76,29 @@ test("validates required text and maximum length rules", () => {
     ["Main title must be 4 characters or fewer."],
   );
 });
+
+test("validates slider values against their numeric range", () => {
+  assert.deepEqual(
+    validateFieldDefinition({
+      key: "titleMainFontSizeEn",
+      label: "English main title size",
+      type: "slider",
+      min: 36,
+      max: 80,
+      value: "large",
+    }),
+    ["English main title size must be a number."],
+  );
+
+  assert.deepEqual(
+    validateFieldDefinition({
+      key: "titleMainFontSizeEn",
+      label: "English main title size",
+      type: "slider",
+      min: 36,
+      max: 80,
+      value: 81,
+    }),
+    ["English main title size must be 80 or less."],
+  );
+});
