@@ -6,8 +6,6 @@ import { Navbar } from "@/components/navbar";
 import { ServiceQuoteForm } from "@/components/services/service-quote-form";
 import {
   SERVICE_BACKGROUND_IMAGE,
-  SERVICE_WHATSAPP_LABEL,
-  SERVICE_WHATSAPP_QR,
   type ServiceNavItem,
   type ServicePageContent,
 } from "@/data/service-pages";
@@ -16,26 +14,27 @@ import { useSiteSettings } from "@/context/site-settings-context";
 import { useLang } from "@/context/lang-context";
 import { type ContentData } from "@/lib/content-values";
 import { getLocalizedContent, getLocalizedStaticText } from "@/lib/localized-content";
+import { resolveServiceContact } from "@/lib/service-contact";
+import { resolveServicePromoImage } from "@/lib/service-page-presentation";
 import styles from "./service-page.module.css";
 
 export function ServiceDetailPage({
   content,
   navItems,
-  whatsappLabel = SERVICE_WHATSAPP_LABEL,
-  whatsappQrImage = SERVICE_WHATSAPP_QR,
   backgroundImage,
   servicePageContent,
 }: {
   content: ServicePageContent;
   navItems: ServiceNavItem[];
-  whatsappLabel?: string;
-  whatsappQrImage?: string;
   backgroundImage?: string;
   servicePageContent?: ContentData;
 }) {
   const settings = useSiteSettings();
   const { lang } = useLang();
   const localizedContent = getLocalizedServicePage(content, lang);
+  const promoImage = resolveServicePromoImage(localizedContent);
+  const contact = resolveServiceContact(servicePageContent ?? {}, lang);
+  const hasContactQr = Boolean(contact.qrImage.trim());
   const signOff = getLocalizedContent(
     servicePageContent ?? {},
     "servicePageSignOff",
@@ -84,6 +83,18 @@ export function ServiceDetailPage({
 
           <section className={styles.content}>
             <h1 className={styles.title}>{localizedContent.title}</h1>
+            {promoImage ? (
+              <div className={styles.promoImageWrap}>
+                <Image
+                  src={promoImage.src}
+                  alt={promoImage.alt}
+                  fill
+                  unoptimized
+                  sizes="(max-width: 900px) 100vw, 850px"
+                  className={styles.promoImage}
+                />
+              </div>
+            ) : null}
             <p className={styles.intro}>{localizedContent.intro}</p>
 
             {localizedContent.deals?.length ? (
@@ -103,18 +114,22 @@ export function ServiceDetailPage({
             <p className={styles.signOff}>{signOff}</p>
 
             <div className={styles.contactRow}>
-              <div className={styles.qrWrap}>
-                <Image
-                  src={whatsappQrImage}
-                  alt="WhatsApp QR code"
-                  width={148}
-                  height={148}
-                  unoptimized
-                  className={styles.qrImage}
-                />
-              </div>
+              {hasContactQr ? (
+                <div className={styles.qrWrap}>
+                  <Image
+                    src={contact.qrImage}
+                    alt={contact.alt}
+                    width={148}
+                    height={148}
+                    unoptimized
+                    className={styles.qrImage}
+                  />
+                </div>
+              ) : null}
               <div className={styles.contactMeta}>
-                <p className={styles.whatsappHint}>{whatsappLabel}</p>
+                {hasContactQr && contact.label.trim() ? (
+                  <p className={styles.platformHint}>{contact.label}</p>
+                ) : null}
                 <p className={styles.contactLine}>
                   {getLocalizedStaticText(lang, "phone")}:{" "}
                   {settings.primaryPhoneLabel}

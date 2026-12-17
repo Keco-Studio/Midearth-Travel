@@ -28,8 +28,10 @@ test("uses STXingkai only for the Chinese hero title", () => {
   const title = declarationsFor(".titleMain:lang(zh)");
   const subtitle = declarationsFor(".subtitle:lang(zh)");
 
-  assert.equal(baseTitle.get("font-size"), "clamp(36px, 5vw, 60px)");
-  assert.equal(title.get("font-size"), "clamp(38px, 5.3vw, 64px)");
+  assert.match(baseTitle.get("font-size") ?? "", /--hero-title-mobile/);
+  assert.match(baseTitle.get("font-size") ?? "", /--hero-title-desktop/);
+  assert.match(title.get("font-size") ?? "", /--hero-title-mobile/);
+  assert.match(title.get("font-size") ?? "", /--hero-title-desktop/);
   assert.match(title.get("font-family") ?? "", /STXingkai/);
   assert.equal(title.get("font-weight"), "400");
   assert.match(title.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);

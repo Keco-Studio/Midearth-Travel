@@ -103,6 +103,24 @@ export function validateFieldDefinition(field: FieldDefinition): string[] {
     errors.push(`${field.label} must be ${field.maxLength} characters or fewer.`);
   }
 
+  if (
+    field.type === "slider" &&
+    field.value !== undefined &&
+    field.value !== "" &&
+    (typeof field.value !== "number" || !Number.isFinite(field.value))
+  ) {
+    errors.push(`${field.label} must be a number.`);
+  }
+
+  if (field.type === "slider" && typeof field.value === "number") {
+    if (typeof field.min === "number" && field.value < field.min) {
+      errors.push(`${field.label} must be ${field.min} or more.`);
+    }
+    if (typeof field.max === "number" && field.value > field.max) {
+      errors.push(`${field.label} must be ${field.max} or less.`);
+    }
+  }
+
   return errors;
 }
 

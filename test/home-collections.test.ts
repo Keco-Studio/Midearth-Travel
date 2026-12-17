@@ -75,13 +75,21 @@ test("serializes empty localized service fields as database-safe empty strings",
       summary: "Competitive global fares.",
       summaryZh: "",
       image: "/flights.jpg",
-      page: services[0]!.page,
+      page: {
+        ...services[0]!.page,
+        promoImage: "/services/detail.jpg",
+      },
     },
     0,
   );
 
   assert.equal(row.title_zh, "");
   assert.equal(row.summary_zh, "");
+  assert.equal(
+    (row.page_content as { promoImage?: string }).promoImage,
+    "/services/detail.jpg",
+  );
+  assert.equal(row.image, "/flights.jpg");
 });
 
 test("keeps custom reviews beyond seed slots", () => {

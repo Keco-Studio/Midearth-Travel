@@ -9,7 +9,17 @@ import {
   ProFormText,
   ProFormTextArea,
 } from "@ant-design/pro-components";
-import { App, Button, Col, Input, Space, Typography, Upload } from "antd";
+import {
+  App,
+  Button,
+  Col,
+  Input,
+  InputNumber,
+  Slider,
+  Space,
+  Typography,
+  Upload,
+} from "antd";
 import { DeleteOutlined, LinkOutlined, UploadOutlined } from "@ant-design/icons";
 import { useCallback, useMemo, useState } from "react";
 import { AssetPreview } from "@/components/asset-preview";
@@ -31,6 +41,7 @@ import {
   getFieldSectionHeader,
   getHomeModuleEditorKey,
   getModuleFieldViewModels,
+  getSliderFieldSettings,
 } from "@/lib/module-editor";
 import type { DestinationCategory } from "@/lib/destination-categories";
 import type { Service } from "@/data/services";
@@ -315,6 +326,19 @@ function FieldControl({
     return <ProFormDigit {...commonProps} />;
   }
 
+  if (definition.type === "slider") {
+    const { colProps, name, label, rules, tooltip } = commonProps;
+    const settings = getSliderFieldSettings(definition, value);
+
+    return (
+      <Col {...colProps}>
+        <ProFormItem name={name} label={label} rules={rules} tooltip={tooltip}>
+          <FontSizeSliderControl label={definition.label} {...settings} />
+        </ProFormItem>
+      </Col>
+    );
+  }
+
   if (definition.type === "readonly") {
     return (
       <ProFormText
@@ -371,6 +395,64 @@ function FieldControl({
         showCount: Boolean(definition.maxLength),
       }}
     />
+  );
+}
+
+type FontSizeSliderControlProps = {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+  value?: number;
+  onChange?: (value: number) => void;
+};
+
+function FontSizeSliderControl({
+  label,
+  min,
+  max,
+  step,
+  defaultValue,
+  value,
+  onChange,
+}: FontSizeSliderControlProps) {
+  const currentValue = typeof value === "number" ? value : defaultValue;
+
+  function updateValue(nextValue: number | null) {
+    if (typeof nextValue === "number") {
+      onChange?.(nextValue);
+    }
+  }
+
+  return (
+    <Space align="center" size={12} style={{ width: "100%" }} wrap>
+      <Slider
+        ariaLabelForHandle={label}
+        max={max}
+        min={min}
+        onChange={updateValue}
+        step={step}
+        style={{ flex: "1 1 220px", minWidth: 180 }}
+        tooltip={{ formatter: (nextValue) => `${nextValue ?? currentValue}px` }}
+        value={currentValue}
+      />
+      <InputNumber
+        aria-label={`${label} in pixels`}
+        max={max}
+        min={min}
+        onChange={updateValue}
+        step={step}
+        suffix="px"
+        value={currentValue}
+      />
+      <Button
+        disabled={currentValue === defaultValue}
+        onClick={() => onChange?.(defaultValue)}
+      >
+        Reset default
+      </Button>
+    </Space>
   );
 }
 

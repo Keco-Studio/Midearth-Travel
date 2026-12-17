@@ -28,6 +28,7 @@ import type { Testimonial } from "@/data/testimonials";
 import {
   createEmptyTestimonial,
   MAX_HOMEPAGE_TESTIMONIALS,
+  updateServicePromoImage,
 } from "@/lib/home-collections";
 
 type ServiceCardsEditorProps = {
@@ -45,6 +46,7 @@ export function ServiceCardsEditor({
 }: ServiceCardsEditorProps) {
   const { message } = App.useApp();
   const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [promoUploadingId, setPromoUploadingId] = useState<string | null>(null);
 
   function markDirty(next: Service[]) {
     onDirtyChange(true);
@@ -171,6 +173,25 @@ export function ServiceCardsEditor({
       message.error(getMessage(error, "Service image upload failed"));
     } finally {
       setUploadingId(null);
+    }
+  }
+
+  async function uploadPromoImage(record: Service, file: File) {
+    setPromoUploadingId(record.id);
+    try {
+      const formData = new FormData();
+      formData.set("id", record.id);
+      formData.set("file", file);
+      const response = await fetch("/api/admin/services/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const payload = await readResponse<{ url: string }>(response);
+      markDirty(updateServicePromoImage(records, record.id, payload.url));
+    } catch (error) {
+      message.error(getMessage(error, "Service promotional image upload failed"));
+    } finally {
+      setPromoUploadingId(null);
     }
   }
 
@@ -367,7 +388,13 @@ export function ServiceCardsEditor({
                 </div>
                 <ServicePageEditor
                   record={record}
+                  promoUploading={promoUploadingId === record.id}
                   onAddDeal={(language) => addDeal(record.id, language)}
+                  onPromoImageChange={(promoImage) =>
+                    markDirty(
+                      updateServicePromoImage(records, record.id, promoImage),
+                    )
+                  }
                   onRemoveDeal={(language, dealId) =>
                     removeDeal(record.id, language, dealId)
                   }
@@ -375,6 +402,7 @@ export function ServiceCardsEditor({
                     updateDeal(record.id, language, dealId, key, value)
                   }
                   onUpdatePage={(patch) => updatePage(record.id, patch)}
+                  onUploadPromoImage={(file) => uploadPromoImage(record, file)}
                 />
               </section>
             </div>
@@ -387,13 +415,19 @@ export function ServiceCardsEditor({
 
 function ServicePageEditor({
   record,
+  promoUploading,
   onUpdatePage,
+  onPromoImageChange,
+  onUploadPromoImage,
   onAddDeal,
   onRemoveDeal,
   onUpdateDeal,
 }: {
   record: Service;
+  promoUploading: boolean;
   onUpdatePage: (patch: Partial<ServicePageFields>) => void;
+  onPromoImageChange: (promoImage: string) => void;
+  onUploadPromoImage: (file: File) => Promise<void>;
   onAddDeal: (language: ServiceDealLanguage) => void;
   onRemoveDeal: (language: ServiceDealLanguage, dealId: string) => void;
   onUpdateDeal: (
@@ -405,6 +439,43 @@ function ServicePageEditor({
 }) {
   return (
     <div style={{ display: "grid", gap: 12 }}>
+      <LabeledField label="Detail page promotional image">
+        <Space direction="vertical" size={10} style={{ width: "100%" }}>
+          <AssetPreview
+            url={record.page.promoImage ?? ""}
+            alt={`${record.title} promotional image`}
+          />
+          <Input
+            placeholder="/services/promotional-image.jpg"
+            value={record.page.promoImage ?? ""}
+            onChange={(event) => onPromoImageChange(event.target.value)}
+          />
+          <Space wrap>
+            <Upload
+              accept="image/*"
+              showUploadList={false}
+              beforeUpload={(file) => {
+                void onUploadPromoImage(file);
+                return Upload.LIST_IGNORE;
+              }}
+            >
+              <Button
+                icon={<UploadOutlined />}
+                loading={promoUploading}
+              >
+                Upload Image
+              </Button>
+            </Upload>
+            <Button
+              disabled={!record.page.promoImage || promoUploading}
+              icon={<DeleteOutlined />}
+              onClick={() => onPromoImageChange("")}
+            >
+              Remove Image
+            </Button>
+          </Space>
+        </Space>
+      </LabeledField>
       <div
         style={{
           display: "grid",

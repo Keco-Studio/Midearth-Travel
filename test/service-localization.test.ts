@@ -52,6 +52,19 @@ test("normalizes optional Chinese service page fields without losing legacy Engl
   assert.deepEqual(page.deals, englishPage.deals);
 });
 
+test("normalizes and localizes the independent detail promotional image", () => {
+  const page = normalizePageFields({
+    ...englishPage,
+    promoImage: "/services/flights-detail.jpg",
+  }, englishPage, "Flights");
+
+  assert.equal(page.promoImage, "/services/flights-detail.jpg");
+  assert.equal(
+    getLocalizedServicePage(page, "zh").promoImage,
+    "/services/flights-detail.jpg",
+  );
+});
+
 test("selects Chinese service page copy and falls back per field when Chinese is blank", () => {
   const page = normalizePageFields({
     ...englishPage,

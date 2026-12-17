@@ -7,6 +7,7 @@ export type ServiceDeal = {
 export type ServicePageFields = {
   title: string;
   titleZh?: string;
+  promoImage?: string;
   intro: string;
   introZh?: string;
   disclaimer: string;
@@ -64,6 +65,7 @@ export function createEmptyServicePage(title = "New Service"): ServicePageFields
   return {
     title: trimmed.toUpperCase(),
     titleZh: "",
+    promoImage: "",
     intro: "",
     introZh: "",
     disclaimer: "",
@@ -133,6 +135,7 @@ export const services: Service[] = [
     page: {
       title: "FLIGHTS & HOTELS",
       titleZh: "机票与酒店",
+      promoImage: "",
       quoteLabel: "Flights & Hotels",
       quoteLabelZh: "机票与酒店",
       intro:
@@ -152,6 +155,7 @@ export const services: Service[] = [
     image: "/toronto-niagara-falls-canada.jpg",
     page: {
       title: "CHARTERS",
+      promoImage: "",
       quoteLabel: "Charters",
       intro:
         "Tired of constantly scavenging the internet for the best deal? MidEarth Travel offers tour bus and driver chartering services for groups and events of any size. To take advantage of our competitive rates, send us your proposed itinerary and we will promptly respond with a quote. Availability varies seasonally. Call 613.236.5226 / 613.236.2323 for more information.",
@@ -167,6 +171,7 @@ export const services: Service[] = [
     image: "/vancouver-rockies-lake-louise.jpg",
     page: {
       title: "TRAVEL INSURANCE",
+      promoImage: "",
       quoteLabel: "Travel Insurance",
       intro:
         "If you are interested in purchasing a travel insurance for any of your vacation or tour packages, MidEarth Travel is pleased to provide you a wide selection of insurance policies on behalf of RBC Travel Insurance and 21st-century travel insurance. As the leading providers of travel insurance in Canada, RBC and 21st Century boast a comprehensive lineup of plans and policies designed to satisfy a broad spectrum of needs. Call 613.236.5226 / 613.236.2323 or send a Request A Quote on the left side of the page to find out which policy is right for you.",
@@ -182,6 +187,7 @@ export const services: Service[] = [
     image: "/highlights-japan-mt-fuji.jpg",
     page: {
       title: "VISA APPLICATION",
+      promoImage: "",
       quoteLabel: "VISA Application",
       intro:
         "Tired of checking VISA requirements, preparing many documents and filling out various forms? Midearth Travel is happy to assist you in attaining a tourist visa for your country of destination (China, Vietnam). For a reasonable service fee, we will take care of all the required paperwork so you can sit back and relax. For more information, please call 613.236.5226 / 613.236.2323 or send a Request A Quote on the left side of the page.",

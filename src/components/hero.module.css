@@ -160,11 +160,28 @@
 }
 
 .headline {
+  position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 900px;
   margin-bottom: 2.25rem;
   padding: 0.5rem 0.75rem;
   border-radius: 12px;
+}
+
+.headline::before {
+  position: absolute;
+  inset: -42% -18%;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 253, 244, 0.78) 0%,
+    rgba(255, 250, 232, 0.38) 44%,
+    transparent 76%
+  );
+  filter: blur(18px);
 }
 
 .title {
@@ -177,7 +194,11 @@
 
 .titleMain {
   display: block;
-  font-size: clamp(36px, 5vw, 60px);
+  font-size: clamp(
+    var(--hero-title-mobile, 36px),
+    5vw,
+    var(--hero-title-desktop, 60px)
+  );
   font-weight: 600;
   letter-spacing: -0.025em;
   color: #000;
@@ -185,7 +206,11 @@
 
 .titleMain:lang(zh) {
   font-family: "STXingkai", "ZCOOL XiaoWei", serif;
-  font-size: clamp(38px, 5.3vw, 64px);
+  font-size: clamp(
+    var(--hero-title-mobile, 38px),
+    5.3vw,
+    var(--hero-title-desktop, 64px)
+  );
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 0.08em;
@@ -194,7 +219,11 @@
 .subtitle {
   margin: 0 0 1.15rem;
   font-family: var(--font-sans, "Inter", system-ui, sans-serif);
-  font-size: clamp(18px, 2.2vw, 26px);
+  font-size: clamp(
+    var(--hero-subtitle-mobile, 18px),
+    2.2vw,
+    var(--hero-subtitle-desktop, 26px)
+  );
   font-weight: 500;
   line-height: 1.2;
   color: #000;
@@ -350,6 +379,8 @@
 }
 
 .card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -368,6 +399,22 @@
     box-shadow 0.2s,
     border-color 0.2s,
     background 0.2s;
+}
+
+.card::before {
+  position: absolute;
+  inset: -46px -36px -52px;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: radial-gradient(
+    ellipse at 50% 38%,
+    rgba(255, 251, 233, 0.34) 0%,
+    rgba(224, 239, 255, 0.16) 46%,
+    transparent 78%
+  );
+  filter: blur(30px);
+  opacity: 0.64;
 }
 
 .cardIconImage {
@@ -390,6 +437,11 @@
     min-width: 140px;
     min-height: 166px;
     padding: 0.95rem 0.75rem 0.8rem;
+  }
+
+  .card::before {
+    inset: -30px -22px -34px;
+    filter: blur(22px);
   }
 }
 

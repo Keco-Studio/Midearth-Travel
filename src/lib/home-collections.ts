@@ -109,6 +109,24 @@ export function serviceToRow(service: Service, index: number): ServiceRow {
   };
 }
 
+export function updateServicePromoImage(
+  list: readonly Service[],
+  serviceId: string,
+  promoImage: string,
+): Service[] {
+  return list.map((service) =>
+    service.id === serviceId
+      ? {
+          ...service,
+          page: {
+            ...service.page,
+            promoImage,
+          },
+        }
+      : service,
+  );
+}
+
 export function testimonialToRow(
   testimonial: Testimonial,
   index: number,
@@ -150,6 +168,7 @@ export function normalizePageFields(
   return {
     title: stringOr(raw.title, base.title),
     titleZh: stringOr(raw.titleZh, base.titleZh ?? ""),
+    promoImage: stringOr(raw.promoImage, base.promoImage ?? ""),
     intro: stringOr(raw.intro, base.intro),
     introZh: stringOr(raw.introZh, base.introZh ?? ""),
     disclaimer: stringOr(raw.disclaimer, base.disclaimer),

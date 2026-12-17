@@ -121,6 +121,7 @@ export function canonicalizeHomeModule(
       : storedValue ?? seedValue ?? defaultFieldValue(field);
     if (
       field.type === "image" &&
+      !field.allowEmpty &&
       typeof value === "string" &&
       !value.trim() &&
       typeof seedValue === "string" &&
@@ -253,7 +254,7 @@ function defaultFieldValue(field: FieldDefinition): ContentValue {
     return false;
   }
 
-  if (field.type === "number") {
+  if (field.type === "number" || field.type === "slider") {
     return 0;
   }
 
@@ -266,7 +267,7 @@ function validateContentValue(field: FieldDefinition, value: ContentValue): void
   }
 
   if (
-    field.type === "number" &&
+    (field.type === "number" || field.type === "slider") &&
     (typeof value !== "number" || !Number.isFinite(value))
   ) {
     throw new Error(`${field.label} must be a number.`);
@@ -275,6 +276,7 @@ function validateContentValue(field: FieldDefinition, value: ContentValue): void
   if (
     field.type !== "toggle" &&
     field.type !== "number" &&
+    field.type !== "slider" &&
     typeof value !== "string"
   ) {
     throw new Error(`${field.label} must be text.`);
@@ -290,6 +292,15 @@ function validateContentValue(field: FieldDefinition, value: ContentValue): void
     value.length > field.maxLength
   ) {
     throw new Error(`${field.label} must be ${field.maxLength} characters or fewer.`);
+  }
+
+  if (field.type === "slider" && typeof value === "number") {
+    if (typeof field.min === "number" && value < field.min) {
+      throw new Error(`${field.label} must be ${field.min} or more.`);
+    }
+    if (typeof field.max === "number" && value > field.max) {
+      throw new Error(`${field.label} must be ${field.max} or less.`);
+    }
   }
 
   if (field.type === "link" && typeof value === "string" && !isSupportedLink(value)) {

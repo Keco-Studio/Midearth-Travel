@@ -86,6 +86,26 @@ test("seeds the Hero with one CMS-managed background slide", () => {
   assert.equal(slides[0]?.enabled, true);
 });
 
+test("seeds independent Hero title and subtitle font-size sliders by language", () => {
+  const expected = [
+    ["titleMainFontSizeEn", 60, 36, 80],
+    ["titleMainFontSizeZh", 64, 36, 80],
+    ["subtitleFontSizeEn", 26, 18, 40],
+    ["subtitleFontSizeZh", 26, 18, 40],
+  ] as const;
+
+  for (const [key, defaultValue, min, max] of expected) {
+    const field = heroSeed.fields.find((candidate) => candidate.key === key);
+
+    assert.equal(field?.type, "slider");
+    assert.equal(field?.defaultValue, defaultValue);
+    assert.equal(field?.min, min);
+    assert.equal(field?.max, max);
+    assert.equal(field?.step, 1);
+    assert.equal(heroSeed.data[key], defaultValue);
+  }
+});
+
 test("seeds Hot Sales as a dedicated module before Featured Tours", () => {
   const hotSalesIndex = homeModuleSeeds.findIndex(
     (module) => module.id === "hotSales",
@@ -239,6 +259,41 @@ test("includes paired localized fields for the service page sign-off", () => {
   assert.ok(about?.fields.some((field) => field.key === "servicePageSignOffZh"));
   assert.equal(about?.data.servicePageSignOffEn, "Thanks");
   assert.equal(about?.data.servicePageSignOffZh, "");
+});
+
+test("registers independent removable WhatsApp and WeChat QR settings", () => {
+  const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
+  const whatsappQr = about.fields.find(
+    (field) => field.key === "whatsappQrImage",
+  );
+  const wechatQr = about.fields.find((field) => field.key === "wechatQrImage");
+
+  assert.equal(about.data.wechatLabel, "微信扫码咨询");
+  assert.equal(about.data.wechatQrImage, "/contact/wechat-qr.jpg");
+  assert.equal(whatsappQr?.allowEmpty, true);
+  assert.equal(wechatQr?.allowEmpty, true);
+});
+
+test("backfills missing legacy WeChat settings but preserves explicit QR removal", () => {
+  const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
+  const legacyData = { ...about.data };
+  delete legacyData.wechatLabel;
+  delete legacyData.wechatQrImage;
+
+  const legacy = canonicalizeHomeModule({ ...about, data: legacyData });
+  const removed = canonicalizeHomeModule({
+    ...about,
+    data: {
+      ...about.data,
+      whatsappQrImage: "",
+      wechatQrImage: "",
+    },
+  });
+
+  assert.equal(legacy.data.wechatLabel, "微信扫码咨询");
+  assert.equal(legacy.data.wechatQrImage, "/contact/wechat-qr.jpg");
+  assert.equal(removed.data.whatsappQrImage, "");
+  assert.equal(removed.data.wechatQrImage, "");
 });
 
 test("includes editable localized contact-line copy for the quote request module", () => {

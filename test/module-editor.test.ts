@@ -7,6 +7,7 @@ import {
   getModuleFieldViewModels,
   validateModuleData,
 } from "../src/lib/module-editor.ts";
+import * as moduleEditor from "../src/lib/module-editor.ts";
 import type { HomeModuleRecord } from "../src/types/cms.ts";
 
 const sampleModule: HomeModuleRecord = {
@@ -96,5 +97,56 @@ test("groups booking confirmation email fields by language", () => {
   assert.equal(
     getFieldSectionHeader("bookingPage", "confirmationEmailSubjectZh"),
     "Payment success email — Chinese",
+  );
+});
+
+test("groups Service contact settings by public language and platform", () => {
+  assert.equal(
+    getFieldSectionHeader("aboutSection", "whatsappLabel"),
+    "English Service pages — WhatsApp",
+  );
+  assert.equal(
+    getFieldSectionHeader("aboutSection", "wechatLabel"),
+    "Chinese Service pages — WeChat",
+  );
+});
+
+test("provides bounded slider settings with a durable reset value", () => {
+  const getSliderFieldSettings = (
+    moduleEditor as typeof moduleEditor & {
+      getSliderFieldSettings?: (
+        definition: HomeModuleRecord["fields"][number],
+        value: HomeModuleRecord["data"][string] | "",
+      ) => {
+        min: number;
+        max: number;
+        step: number;
+        defaultValue: number;
+        value: number;
+      };
+    }
+  ).getSliderFieldSettings;
+
+  assert.equal(typeof getSliderFieldSettings, "function");
+  assert.deepEqual(
+    getSliderFieldSettings?.(
+      {
+        key: "titleMainFontSizeZh",
+        label: "Chinese main title size",
+        type: "slider",
+        min: 36,
+        max: 80,
+        step: 1,
+        defaultValue: 64,
+      },
+      72,
+    ),
+    {
+      min: 36,
+      max: 80,
+      step: 1,
+      defaultValue: 64,
+      value: 72,
+    },
   );
 });

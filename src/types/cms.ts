@@ -14,6 +14,7 @@ export type FieldType =
   | "link"
   | "toggle"
   | "number"
+  | "slider"
   | "select"
   | "readonly";
 
@@ -39,8 +40,13 @@ export type FieldDefinition = {
   label: string;
   type: FieldType;
   required?: boolean;
+  allowEmpty?: boolean;
   helper?: string;
   maxLength?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  defaultValue?: number;
   options?: string[];
   value?: ContentValue;
 };

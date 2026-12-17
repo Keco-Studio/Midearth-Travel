@@ -185,6 +185,22 @@
   line-height: 1;
 }
 
+.promoImageWrap {
+  position: relative;
+  aspect-ratio: 5 / 1;
+  margin: 0 0 1.75rem;
+  overflow: hidden;
+  background: #e8e2d4;
+  border: 1px solid rgba(197, 148, 46, 0.38);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px rgba(10, 29, 55, 0.13);
+}
+
+.promoImage {
+  object-fit: cover;
+  object-position: center;
+}
+
 .intro {
   margin: 0 0 1.75rem;
   max-width: 62ch;
@@ -274,7 +290,7 @@
   min-width: 0;
 }
 
-.whatsappHint {
+.platformHint {
   margin: 0 0 4px;
   color: var(--terra);
   font-size: 0.98rem;
@@ -361,5 +377,10 @@
 
   .title {
     letter-spacing: 0.02em;
+  }
+
+  .promoImageWrap {
+    aspect-ratio: 16 / 7;
+    border-radius: 14px;
   }
 }

@@ -394,7 +394,13 @@ export function AdminShell({
           ) : undefined
         }
         extra={
-          <div className="cms-page-header-actions">
+          <div
+            className={
+              isContentEditor
+                ? "cms-page-header-actions cms-page-header-actions--sticky"
+                : "cms-page-header-actions"
+            }
+          >
             {state.workspace === "tours" ? <PageHeaderActionsTarget /> : null}
             {renderPageActions(
               state,
