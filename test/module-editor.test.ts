@@ -98,3 +98,14 @@ test("groups booking confirmation email fields by language", () => {
     "Payment success email — Chinese",
   );
 });
+
+test("groups Service contact settings by public language and platform", () => {
+  assert.equal(
+    getFieldSectionHeader("aboutSection", "whatsappLabel"),
+    "English Service pages — WhatsApp",
+  );
+  assert.equal(
+    getFieldSectionHeader("aboutSection", "wechatLabel"),
+    "Chinese Service pages — WeChat",
+  );
+});

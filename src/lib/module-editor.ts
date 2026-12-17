@@ -28,6 +28,15 @@ export function getFieldSectionHeader(
   if (moduleId === "bookingPage" || moduleId === "contactPage") {
     return fieldKey === "backgroundImage" ? "Page media & copy" : null;
   }
+  if (moduleId === "aboutSection") {
+    if (fieldKey === "whatsappLabel") {
+      return "English Service pages — WhatsApp";
+    }
+    if (fieldKey === "wechatLabel") {
+      return "Chinese Service pages — WeChat";
+    }
+    return null;
+  }
   if (moduleId !== "hero") return null;
   const cardMatch = /^card(\d)IconImage$/.exec(fieldKey);
   if (cardMatch) return `Feature card ${cardMatch[1]}`;

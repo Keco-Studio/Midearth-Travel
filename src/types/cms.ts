@@ -39,6 +39,7 @@ export type FieldDefinition = {
   label: string;
   type: FieldType;
   required?: boolean;
+  allowEmpty?: boolean;
   helper?: string;
   maxLength?: number;
   options?: string[];

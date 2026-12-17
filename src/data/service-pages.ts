@@ -22,6 +22,8 @@ export type ServicePageContent = ServicePageFields & {
 export const SERVICE_BACKGROUND_IMAGE = "/hero/hero-coast.jpg";
 export const SERVICE_WHATSAPP_QR = "/contact/whatsapp-qr.jpg";
 export const SERVICE_WHATSAPP_LABEL = "← Midearth's WhatsApp";
+export const SERVICE_WECHAT_QR = "/contact/wechat-qr.jpg";
+export const SERVICE_WECHAT_LABEL = "微信扫码咨询";
 
 const LEGACY_SERVICE_SLUGS: Readonly<Record<string, string>> = {
   flights: "flights-hotels",

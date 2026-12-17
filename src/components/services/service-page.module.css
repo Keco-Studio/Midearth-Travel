@@ -290,7 +290,7 @@
   min-width: 0;
 }
 
-.whatsappHint {
+.platformHint {
   margin: 0 0 4px;
   color: var(--terra);
   font-size: 0.98rem;

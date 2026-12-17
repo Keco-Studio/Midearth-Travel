@@ -121,6 +121,7 @@ export function canonicalizeHomeModule(
       : storedValue ?? seedValue ?? defaultFieldValue(field);
     if (
       field.type === "image" &&
+      !field.allowEmpty &&
       typeof value === "string" &&
       !value.trim() &&
       typeof seedValue === "string" &&

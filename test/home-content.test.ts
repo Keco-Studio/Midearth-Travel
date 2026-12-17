@@ -241,6 +241,41 @@ test("includes paired localized fields for the service page sign-off", () => {
   assert.equal(about?.data.servicePageSignOffZh, "");
 });
 
+test("registers independent removable WhatsApp and WeChat QR settings", () => {
+  const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
+  const whatsappQr = about.fields.find(
+    (field) => field.key === "whatsappQrImage",
+  );
+  const wechatQr = about.fields.find((field) => field.key === "wechatQrImage");
+
+  assert.equal(about.data.wechatLabel, "微信扫码咨询");
+  assert.equal(about.data.wechatQrImage, "/contact/wechat-qr.jpg");
+  assert.equal(whatsappQr?.allowEmpty, true);
+  assert.equal(wechatQr?.allowEmpty, true);
+});
+
+test("backfills missing legacy WeChat settings but preserves explicit QR removal", () => {
+  const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
+  const legacyData = { ...about.data };
+  delete legacyData.wechatLabel;
+  delete legacyData.wechatQrImage;
+
+  const legacy = canonicalizeHomeModule({ ...about, data: legacyData });
+  const removed = canonicalizeHomeModule({
+    ...about,
+    data: {
+      ...about.data,
+      whatsappQrImage: "",
+      wechatQrImage: "",
+    },
+  });
+
+  assert.equal(legacy.data.wechatLabel, "微信扫码咨询");
+  assert.equal(legacy.data.wechatQrImage, "/contact/wechat-qr.jpg");
+  assert.equal(removed.data.whatsappQrImage, "");
+  assert.equal(removed.data.wechatQrImage, "");
+});
+
 test("includes editable localized contact-line copy for the quote request module", () => {
   const newsletter = homeModuleSeeds.find((module) => module.id === "newsletter");
 
