@@ -16,6 +16,7 @@ import { useSiteSettings } from "@/context/site-settings-context";
 import { useLang } from "@/context/lang-context";
 import { type ContentData } from "@/lib/content-values";
 import { getLocalizedContent, getLocalizedStaticText } from "@/lib/localized-content";
+import { resolveServicePromoImage } from "@/lib/service-page-presentation";
 import styles from "./service-page.module.css";
 
 export function ServiceDetailPage({
@@ -36,6 +37,7 @@ export function ServiceDetailPage({
   const settings = useSiteSettings();
   const { lang } = useLang();
   const localizedContent = getLocalizedServicePage(content, lang);
+  const promoImage = resolveServicePromoImage(localizedContent);
   const signOff = getLocalizedContent(
     servicePageContent ?? {},
     "servicePageSignOff",
@@ -84,6 +86,18 @@ export function ServiceDetailPage({
 
           <section className={styles.content}>
             <h1 className={styles.title}>{localizedContent.title}</h1>
+            {promoImage ? (
+              <div className={styles.promoImageWrap}>
+                <Image
+                  src={promoImage.src}
+                  alt={promoImage.alt}
+                  fill
+                  unoptimized
+                  sizes="(max-width: 900px) 100vw, 850px"
+                  className={styles.promoImage}
+                />
+              </div>
+            ) : null}
             <p className={styles.intro}>{localizedContent.intro}</p>
 
             {localizedContent.deals?.length ? (
