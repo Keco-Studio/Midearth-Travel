@@ -421,6 +421,9 @@
 
 .ant-pro-page-container-warp-page-header:has(
     .cms-page-header-workspace-actions:not(:empty)
+  ),
+.ant-pro-page-container-warp-page-header:has(
+    .cms-page-header-actions--sticky
   ) {
   position: sticky;
   top: 56px;
@@ -432,6 +435,9 @@
 
 .ant-pro-page-container-warp-page-header-heading:has(
     .cms-page-header-workspace-actions:not(:empty)
+  ),
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-actions--sticky
   ) {
   flex-wrap: nowrap !important;
   padding-block-start: 0 !important;
@@ -439,6 +445,9 @@
 
 .ant-pro-page-container-warp-page-header-heading:has(
     .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-left,
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-actions--sticky
   ) .ant-pro-page-container-warp-page-header-heading-left {
   flex: 1 1 auto;
   min-width: 0;
@@ -446,6 +455,9 @@
 
 .ant-pro-page-container-warp-page-header-heading:has(
     .cms-page-header-workspace-actions:not(:empty)
+  ) .ant-pro-page-container-warp-page-header-heading-extra,
+.ant-pro-page-container-warp-page-header-heading:has(
+    .cms-page-header-actions--sticky
   ) .ant-pro-page-container-warp-page-header-heading-extra {
   flex: 0 0 auto;
 }
