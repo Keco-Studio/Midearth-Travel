@@ -29,10 +29,10 @@
 ### New files
 
 - `src/lib/service-contact.ts` — pure language-to-platform contact resolution, including missing and explicit-empty semantics.
+- `src/lib/service-page-presentation.ts` — pure promotional-image presentation resolution for the shared Service page.
 - `test/hero-contrast-glow.test.ts` — CSS contracts for the title and per-card glow layers.
-- `test/service-promo-image.test.ts` — CMS and public presentation source contracts for detail-page promotional images.
+- `test/service-promo-image.test.ts` — independent CMS state transitions and public promotional-image presentation behavior.
 - `test/service-contact.test.ts` — pure contact resolver and missing/empty behavior.
-- `test/service-contact-layout.test.ts` — public component contracts for conditional QR rendering and platform-specific alternative text.
 
 ### Existing files with focused modifications
 
@@ -188,6 +188,7 @@ git commit -m "feat: improve homepage hero contrast"
 **Interfaces:**
 - Produces: optional `ServicePageFields.promoImage?: string`.
 - Produces: normalized empty-string default for new and legacy Service page content.
+- Produces: `updateServicePromoImage(services, serviceId, promoImage): Service[]` and `resolveServicePromoImage(page): { src: string; alt: string } | null`.
 - Consumes: existing `POST /api/admin/services/upload` response `{ url: string }`.
 - Preserves: `Service.image` as the homepage-card-only image.
 
@@ -220,44 +221,52 @@ assert.equal(
 assert.equal(row.image, "/flights.jpg");
 ```
 
-- [ ] **Step 2: Write the failing CMS and public-layout source contract**
+- [ ] **Step 2: Write failing independent-state and presentation behavior tests**
 
 Create `test/service-promo-image.test.ts`:
 
 ```ts
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
+import { services } from "../src/data/services.ts";
+import { updateServicePromoImage } from "../src/lib/home-collections.ts";
+import { resolveServicePromoImage } from "../src/lib/service-page-presentation.ts";
 
-const editor = readFileSync(
-  new URL("../src/components/home-collection-editors.tsx", import.meta.url),
-  "utf8",
-);
-const page = readFileSync(
-  new URL("../src/components/services/service-detail-page.tsx", import.meta.url),
-  "utf8",
-);
-const css = readFileSync(
-  new URL("../src/components/services/service-page.module.css", import.meta.url),
-  "utf8",
-);
+test("updates only the selected Service detail image", () => {
+  const before = services.map((service) => ({
+    ...service,
+    page: { ...service.page },
+  }));
+  const after = updateServicePromoImage(
+    before,
+    "flights-hotels",
+    "/services/flights-detail.jpg",
+  );
 
-test("edits the detail promotional image independently from the homepage card", () => {
-  assert.match(editor, /Detail page promotional image/);
-  assert.match(editor, /record\.page\.promoImage/);
-  assert.match(editor, /updatePage\(record\.id, \{ promoImage: payload\.url \}\)/);
-  assert.match(editor, /onUpdatePage\(\{ promoImage: "" \}\)/);
-  assert.match(editor, /updateCard\(record\.id, \{ image: payload\.url \}\)/);
+  assert.equal(after[0]?.page.promoImage, "/services/flights-detail.jpg");
+  assert.equal(after[0]?.image, before[0]?.image);
+  assert.deepEqual(after.slice(1), before.slice(1));
 });
 
-test("renders the detail image between the localized title and intro", () => {
-  const title = page.indexOf("styles.title");
-  const promo = page.indexOf("styles.promoImage");
-  const intro = page.indexOf("styles.intro");
-  assert.ok(title >= 0 && promo > title && intro > promo);
-  assert.match(page, /localizedContent\.promoImage\?\.trim\(\)/);
-  assert.match(css, /\.promoImageWrap\s*\{[\s\S]*aspect-ratio:/);
-  assert.match(css, /\.promoImage\s*\{[\s\S]*object-fit:\s*cover;/);
+test("removes a detail image without changing its homepage card image", () => {
+  const before = updateServicePromoImage(
+    services,
+    "charters",
+    "/services/charters-detail.jpg",
+  );
+  const after = updateServicePromoImage(before, "charters", "");
+  const charter = after.find((service) => service.id === "charters")!;
+
+  assert.equal(charter.page.promoImage, "");
+  assert.equal(charter.image, services.find((service) => service.id === "charters")?.image);
+});
+
+test("resolves a trimmed promotional image or omits an empty value", () => {
+  assert.deepEqual(
+    resolveServicePromoImage({ title: "CHARTERS", promoImage: " /services/charters.jpg " }),
+    { src: "/services/charters.jpg", alt: "CHARTERS" },
+  );
+  assert.equal(resolveServicePromoImage({ title: "CHARTERS", promoImage: "" }), null);
 });
 ```
 
@@ -279,6 +288,8 @@ promoImage: stringOr(raw.promoImage, base.promoImage ?? ""),
 
 Keep `clonePage` and `getLocalizedServicePage` spreading the page object so the same promotional image is used in both languages.
 
+Create `src/lib/service-page-presentation.ts` with the tested `resolveServicePromoImage` function. Add `updateServicePromoImage` to `src/lib/home-collections.ts` as an immutable update that changes only the matching Service's `page.promoImage`.
+
 - [ ] **Step 5: Add the independent CMS control**
 
 In `ServiceCardsEditor`, track upload state by both Service id and target:
@@ -293,10 +304,10 @@ Keep homepage upload success on:
 updateCard(record.id, { image: payload.url });
 ```
 
-Add `uploadPromoImage(record, file)` using the same endpoint and update only:
+Add `uploadPromoImage(record, file)` using the same endpoint and apply the tested immutable updater only after a successful response:
 
 ```ts
-updatePage(record.id, { promoImage: payload.url });
+markDirty(updateServicePromoImage(records, record.id, payload.url));
 ```
 
 Pass promotional upload state and callback into `ServicePageEditor`. Before the page title fields, render `AssetPreview`, the current URL, an Upload button, and:
@@ -305,7 +316,7 @@ Pass promotional upload state and callback into `ServicePageEditor`. Before the 
 <Button
   disabled={!record.page.promoImage || promoUploading}
   icon={<DeleteOutlined />}
-  onClick={() => onUpdatePage({ promoImage: "" })}
+  onClick={() => onPromoImageChange("")}
 >
   Remove Image
 </Button>
@@ -315,14 +326,14 @@ An upload error must call `message.error(...)` without changing the current page
 
 - [ ] **Step 6: Render and style the promotional image**
 
-In `ServiceDetailPage`, immediately after the `<h1>` render:
+In `ServiceDetailPage`, call the tested `resolveServicePromoImage(localizedContent)` helper and immediately after the `<h1>` render:
 
 ```tsx
-{localizedContent.promoImage?.trim() ? (
+{promoImage ? (
   <div className={styles.promoImageWrap}>
     <Image
-      src={localizedContent.promoImage}
-      alt={localizedContent.title}
+      src={promoImage.src}
+      alt={promoImage.alt}
       fill
       unoptimized
       sizes="(max-width: 900px) 100vw, 850px"
@@ -338,14 +349,14 @@ Add a wide rounded desktop frame (approximately `aspect-ratio: 5 / 1`) and a tal
 
 Run: `npm test -- test/service-localization.test.ts test/home-collections.test.ts test/service-editor-localization.test.ts test/service-promo-image.test.ts`
 
-Run: `npx eslint src/data/services.ts src/lib/home-collections.ts src/components/home-collection-editors.tsx src/components/services/service-detail-page.tsx test/service-promo-image.test.ts`
+Run: `npx eslint src/data/services.ts src/lib/home-collections.ts src/lib/service-page-presentation.ts src/components/home-collection-editors.tsx src/components/services/service-detail-page.tsx test/service-promo-image.test.ts`
 
 Expected: both commands exit zero.
 
 - [ ] **Step 8: Commit the Service promotional-image change**
 
 ```bash
-git add src/data/services.ts src/lib/home-collections.ts src/components/home-collection-editors.tsx src/components/services/service-detail-page.tsx src/components/services/service-page.module.css test/home-collections.test.ts test/service-localization.test.ts test/service-promo-image.test.ts
+git add src/data/services.ts src/lib/home-collections.ts src/lib/service-page-presentation.ts src/components/home-collection-editors.tsx src/components/services/service-detail-page.tsx src/components/services/service-page.module.css test/home-collections.test.ts test/service-localization.test.ts test/service-promo-image.test.ts
 git commit -m "feat: manage service detail promotional images"
 ```
 
@@ -356,7 +367,6 @@ git commit -m "feat: manage service detail promotional images"
 **Files:**
 - Create: `src/lib/service-contact.ts`
 - Create: `test/service-contact.test.ts`
-- Create: `test/service-contact-layout.test.ts`
 - Modify: `src/types/cms.ts`
 - Modify: `src/data/cms-seed.ts`
 - Modify: `src/lib/home-content.ts`
@@ -448,41 +458,13 @@ assert.equal(
 );
 ```
 
-- [ ] **Step 3: Write the failing public rendering contract**
+- [ ] **Step 3: Run the contact tests and observe failures**
 
-Create `test/service-contact-layout.test.ts`:
-
-```ts
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import test from "node:test";
-
-const component = readFileSync(
-  new URL("../src/components/services/service-detail-page.tsx", import.meta.url),
-  "utf8",
-);
-const route = readFileSync(
-  new URL("../src/app/services/[slug]/page.tsx", import.meta.url),
-  "utf8",
-);
-
-test("resolves the contact platform after the client language is known", () => {
-  assert.match(component, /resolveServiceContact\(servicePageContent \?\? \{\}, lang\)/);
-  assert.match(component, /contact\.qrImage\.trim\(\)/);
-  assert.match(component, /alt=\{contact\.alt\}/);
-  assert.match(component, /\{contact\.label\}/);
-  assert.doesNotMatch(route, /whatsappLabel=/);
-  assert.doesNotMatch(route, /whatsappQrImage=/);
-});
-```
-
-- [ ] **Step 4: Run the contact tests and observe failures**
-
-Run: `npm test -- test/service-contact.test.ts test/service-contact-layout.test.ts test/home-content.test.ts test/module-editor.test.ts`
+Run: `npm test -- test/service-contact.test.ts test/home-content.test.ts test/module-editor.test.ts`
 
 Expected: FAIL because the resolver, WeChat fields, `allowEmpty`, and language-specific rendering do not exist.
 
-- [ ] **Step 5: Implement missing-versus-empty CMS semantics**
+- [ ] **Step 4: Implement missing-versus-empty CMS semantics**
 
 Add to `FieldDefinition` in `src/types/cms.ts`:
 
@@ -507,7 +489,7 @@ if (
 
 Missing keys still use `storedValue ?? seedValue`, so old rows receive defaults.
 
-- [ ] **Step 6: Register independent CMS fields and groups**
+- [ ] **Step 5: Register independent CMS fields and groups**
 
 In `src/data/cms-seed.ts`, add `wechatLabel` to `sharedHomeFieldKeys` so it remains one Chinese-only field rather than generating English/Chinese pairs. Mark both QR images `allowEmpty: true` and add:
 
@@ -532,7 +514,7 @@ Set defaults to `"微信扫码咨询"` and `"/contact/wechat-qr.jpg"`. Update Wh
 
 In `getFieldSectionHeader`, return the two platform headings shown in Step 2. The generic image control already supplies preview, upload, and removal.
 
-- [ ] **Step 7: Add the pure contact resolver**
+- [ ] **Step 6: Add the pure contact resolver**
 
 In `src/data/service-pages.ts`, export:
 
@@ -581,7 +563,7 @@ export function resolveServiceContact(
 }
 ```
 
-- [ ] **Step 8: Render only the active language's platform**
+- [ ] **Step 7: Render only the active language's platform**
 
 In `ServiceDetailPage`, remove `whatsappLabel` and `whatsappQrImage` props and compute:
 
@@ -593,18 +575,18 @@ Render QR wrapper and platform label only when `contact.qrImage.trim()` is non-e
 
 In `src/app/services/[slug]/page.tsx`, remove the two WhatsApp-specific prop calculations and unused imports. Continue passing `servicePageContent={aboutSection as ContentData}` and the existing background image.
 
-- [ ] **Step 9: Run focused tests and lint**
+- [ ] **Step 8: Run focused tests and lint**
 
-Run: `npm test -- test/service-contact.test.ts test/service-contact-layout.test.ts test/home-content.test.ts test/module-editor.test.ts test/service-localization.test.ts`
+Run: `npm test -- test/service-contact.test.ts test/home-content.test.ts test/module-editor.test.ts test/service-localization.test.ts`
 
-Run: `npx eslint src/types/cms.ts src/data/cms-seed.ts src/lib/home-content.ts src/lib/module-editor.ts src/data/service-pages.ts src/lib/service-contact.ts src/components/services/service-detail-page.tsx src/app/services/'[slug]'/page.tsx test/service-contact.test.ts test/service-contact-layout.test.ts`
+Run: `npx eslint src/types/cms.ts src/data/cms-seed.ts src/lib/home-content.ts src/lib/module-editor.ts src/data/service-pages.ts src/lib/service-contact.ts src/components/services/service-detail-page.tsx src/app/services/'[slug]'/page.tsx test/service-contact.test.ts`
 
 Expected: both commands exit zero.
 
-- [ ] **Step 10: Commit the language-specific contact change**
+- [ ] **Step 9: Commit the language-specific contact change**
 
 ```bash
-git add src/types/cms.ts src/data/cms-seed.ts src/lib/home-content.ts src/lib/module-editor.ts src/data/service-pages.ts src/lib/service-contact.ts src/components/services/service-detail-page.tsx src/components/services/service-page.module.css src/app/services/'[slug]'/page.tsx test/home-content.test.ts test/module-editor.test.ts test/service-contact.test.ts test/service-contact-layout.test.ts
+git add src/types/cms.ts src/data/cms-seed.ts src/lib/home-content.ts src/lib/module-editor.ts src/data/service-pages.ts src/lib/service-contact.ts src/components/services/service-detail-page.tsx src/components/services/service-page.module.css src/app/services/'[slug]'/page.tsx test/home-content.test.ts test/module-editor.test.ts test/service-contact.test.ts
 git commit -m "feat: localize service contact qr codes"
 ```
 
@@ -624,7 +606,7 @@ git commit -m "feat: localize service contact qr codes"
 Run:
 
 ```bash
-npm test -- test/hero-contrast-glow.test.ts test/hero-chinese-typography.test.ts test/hero-stats-background.test.ts test/hero-slideshow.test.ts test/home-collections.test.ts test/service-localization.test.ts test/service-editor-localization.test.ts test/service-promo-image.test.ts test/service-contact.test.ts test/service-contact-layout.test.ts test/home-content.test.ts test/module-editor.test.ts
+npm test -- test/hero-contrast-glow.test.ts test/hero-chinese-typography.test.ts test/hero-stats-background.test.ts test/hero-slideshow.test.ts test/home-collections.test.ts test/service-localization.test.ts test/service-editor-localization.test.ts test/service-promo-image.test.ts test/service-contact.test.ts test/home-content.test.ts test/module-editor.test.ts
 ```
 
 Expected: PASS with zero failures.
