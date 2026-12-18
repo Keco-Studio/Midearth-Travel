@@ -276,10 +276,10 @@ test("registers independent removable WhatsApp and WeChat QR settings", () => {
 
 test("registers removable shared QR image fields on every existing edit surface", () => {
   for (const id of ["aboutSection", "finalCta", "newsletter", "contactPage"] as const) {
-    const module = homeModuleSeeds.find((entry) => entry.id === id);
-    assert.ok(module);
+    const homeModule = homeModuleSeeds.find((entry) => entry.id === id);
+    assert.ok(homeModule);
     for (const key of ["wechatQrImage", "whatsappQrImage"]) {
-      const field = module.fields.find((entry) => entry.key === key);
+      const field = homeModule.fields.find((entry) => entry.key === key);
       assert.equal(field?.type, "image", `${id}.${key}`);
       assert.equal(field?.allowEmpty, true, `${id}.${key}`);
     }

@@ -373,11 +373,11 @@ export async function publishSharedQrModules(
   const savedRows = await upsertHomeModuleRows(nextRows);
   const sourceRow = savedRows.find((row) => row.id === id);
   if (!sourceRow) throw new Error(`Homepage module is unavailable: ${id}`);
-  const module = getMergedModule([sourceRow], id, "published");
+  const homeModule = getMergedModule([sourceRow], id, "published");
   const linkedModules = savedRows
     .filter((row) => row.id !== id)
     .map((row) => getMergedModule([row], row.id, "draft"));
-  return { module, linkedModules };
+  return { module: homeModule, linkedModules };
 }
 
 async function persistHotSalesState(

@@ -88,11 +88,11 @@ function getLinkedRows(rows: readonly HomeModuleRow[]): HomeModuleRow[] {
 }
 
 function getDraftModule(row: HomeModuleRow): HomeModuleRecord {
-  const module = mergeHomeModuleRows([row], "draft").find(
+  const homeModule = mergeHomeModuleRows([row], "draft").find(
     (candidate) => candidate.id === row.id,
   );
-  if (!module) throw new Error(`Homepage module is unavailable: ${row.id}`);
-  return module;
+  if (!homeModule) throw new Error(`Homepage module is unavailable: ${row.id}`);
+  return homeModule;
 }
 
 function getSharedQrImages(data: HomeModuleRecord["data"]): SharedQrImages {

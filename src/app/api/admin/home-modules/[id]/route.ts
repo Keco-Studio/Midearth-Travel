@@ -174,7 +174,7 @@ function mergeLinkedModules(
 ): HomeModuleRecord[] {
   const modules = new Map<HomeModuleId, HomeModuleRecord>();
   for (const group of groups) {
-    for (const module of group) modules.set(module.id, module);
+    for (const homeModule of group) modules.set(homeModule.id, homeModule);
   }
   return [...modules.values()];
 }
