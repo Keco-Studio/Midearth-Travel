@@ -87,15 +87,6 @@ export function ServiceDetailPage({
               <div className={styles.promoImageWrap}>
                 <Image
                   src={promoImage.src}
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  unoptimized
-                  sizes="(max-width: 900px) 100vw, 850px"
-                  className={styles.promoImageBackdrop}
-                />
-                <Image
-                  src={promoImage.src}
                   alt={promoImage.alt}
                   fill
                   unoptimized
