@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-test("keeps the existing Service promo frame while showing the complete image", () => {
+test("lets each Service promo image set its own uncropped aspect ratio", () => {
   const component = readFileSync(
     new URL("../src/components/services/service-detail-page.tsx", import.meta.url),
     "utf8",
@@ -12,9 +12,13 @@ test("keeps the existing Service promo frame while showing the complete image", 
     "utf8",
   );
 
-  assert.match(css, /\.promoImageWrap\s*\{[\s\S]*aspect-ratio:\s*5\s*\/\s*1/);
+  assert.doesNotMatch(css, /\.promoImageWrap\s*\{[\s\S]*?aspect-ratio:/);
+  assert.match(component, /<img[\s\S]*?src=\{promoImage\.src\}[\s\S]*?className=\{styles\.promoImage\}/);
+  assert.doesNotMatch(component, /<Image\s+src=\{promoImage\.src\}/);
   assert.doesNotMatch(component, /promoImageBackdrop/);
-  assert.match(css, /@media \(max-width:\s*560px\)[\s\S]*\.promoImageWrap\s*\{[\s\S]*aspect-ratio:\s*16\s*\/\s*7/);
+  assert.match(css, /\.promoImage\s*\{[\s\S]*?display:\s*block/);
+  assert.match(css, /\.promoImage\s*\{[\s\S]*?width:\s*100%/);
+  assert.match(css, /\.promoImage\s*\{[\s\S]*?height:\s*auto/);
   assert.match(css, /\.promoImage\s*\{[\s\S]*object-fit:\s*contain/);
   assert.match(css, /\.promoImage\s*\{[\s\S]*object-position:\s*center/);
 });
