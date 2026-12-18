@@ -18,6 +18,7 @@ import type { ContentData } from "@/lib/content-values";
 import { useLang } from "@/context/lang-context";
 import { resolvePublicHeroSlides } from "@/lib/hero-carousel";
 import { getLocalizedContent } from "@/lib/localized-content";
+import { getContactQuoteHref } from "@/lib/contact-prefill";
 import {
   getHeroBroadcastContent,
   getHeroFeatureCards,
@@ -43,7 +44,7 @@ export function Hero({
   const primaryButtonText = getLocalizedContent(content, "primaryButtonText", lang, "Explore Tours");
   const primaryButtonLink = "#tours";
   const secondaryButtonText = getLocalizedContent(content, "secondaryButtonText", lang, "Request Quote");
-  const secondaryButtonLink = "#contact";
+  const secondaryButtonLink = getContactQuoteHref();
   const broadcast = getHeroBroadcastContent(content, lang);
   const featureCards = getHeroFeatureCards(content, lang);
   const typography = getHeroTypography(content, lang);

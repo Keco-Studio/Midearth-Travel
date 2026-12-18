@@ -44,3 +44,44 @@ test("aligns the Final CTA button with the email contact column", () => {
   assert.match(css, /\.final-cta-meta\s*\{[\s\S]*grid-column:\s*1\s*\/\s*-1/);
   assert.match(css, /\.final-cta-actions \.btn-primary\s*\{[\s\S]*padding:\s*18px\s+36px;[\s\S]*font-size:\s*18px/);
 });
+
+test("sends both homepage quote actions directly to the quote form", () => {
+  const home = readFileSync(
+    new URL("../src/app/page.tsx", import.meta.url),
+    "utf8",
+  );
+  const hero = readFileSync(
+    new URL("../src/components/hero.tsx", import.meta.url),
+    "utf8",
+  );
+  const finalCta = readFileSync(
+    new URL("../src/components/final-cta.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(hero, /getContactQuoteHref\(\)/);
+  assert.doesNotMatch(hero, /secondaryButtonLink\s*=\s*"#contact"/);
+  assert.doesNotMatch(home, /<Newsletter/);
+  assert.doesNotMatch(home, /getHomeModule\(modules, "newsletter"\)/);
+  assert.match(finalCta, /href=\{primaryButtonLink\}/);
+  assert.doesNotMatch(finalCta, /<Link[^>]*>\s*<button/);
+});
+
+test("shows each configured shared QR image independently in the Final CTA", () => {
+  const component = readFileSync(
+    new URL("../src/components/final-cta.tsx", import.meta.url),
+    "utf8",
+  );
+  const css = readFileSync(
+    new URL("../src/app/globals.css", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(component, /wechatQrImage\s*\?/);
+  assert.match(component, /whatsappQrImage\s*\?/);
+  assert.match(component, /className="final-cta-qr"/);
+  assert.match(component, /className="final-cta-qr-item(?:\s|")/);
+  assert.match(component, /className="final-cta-qr-image"/);
+  assert.match(css, /\.final-cta-qr\s*\{/);
+  assert.match(css, /\.final-cta-qr-image\s*\{[\s\S]*object-fit:\s*contain/);
+});

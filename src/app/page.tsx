@@ -5,7 +5,6 @@ import { FinalCta } from "@/components/final-cta";
 import { Footer } from "@/components/footer";
 import { Hero } from "@/components/hero";
 import { Navbar } from "@/components/navbar";
-import { Newsletter } from "@/components/newsletter";
 import { PackagesSection } from "@/components/packages-section";
 import { TestimonialsSection } from "@/components/testimonials-section";
 import { ToursSection } from "@/components/tours-section";
@@ -44,7 +43,6 @@ export default async function Home() {
   const aboutSection = getHomeModule(modules, "aboutSection").data;
   const testimonialContent = getHomeModule(modules, "testimonials").data;
   const finalCta = getHomeModule(modules, "finalCta").data;
-  const newsletter = getHomeModule(modules, "newsletter").data;
   const footer = getHomeModule(modules, "footer").data;
   const categories = withLiveCategoryCounts(destinationCategories, publishedTours);
 
@@ -70,7 +68,6 @@ export default async function Home() {
         testimonials={homepageTestimonials}
       />
       <FinalCta content={finalCta} />
-      <Newsletter content={newsletter} />
       <Footer content={footer} categories={categories} />
     </main>
   );

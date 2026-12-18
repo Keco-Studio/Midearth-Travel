@@ -49,11 +49,11 @@ test("renders accessible background links and icon navigation only for multiple 
   assert.match(slideshowSource, /aria-label="Next Hero slide"/);
 });
 
-test("integrates published tours without changing existing Hero actions", () => {
+test("integrates published tours and keeps both Hero actions routed", () => {
   assert.match(pageSource, /<Hero content=\{hero\} tours=\{publishedTours\} \/>/);
   assert.match(heroSource, /resolvePublicHeroSlides\(content, tours, lang\)/);
   assert.match(heroSource, /primaryButtonLink = "#tours"/);
-  assert.match(heroSource, /secondaryButtonLink = "#contact"/);
+  assert.match(heroSource, /secondaryButtonLink = getContactQuoteHref\(\)/);
   assert.match(heroSource, /<HeroSlideshow/);
 });
 

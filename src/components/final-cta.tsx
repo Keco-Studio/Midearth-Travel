@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useSiteSettings } from "@/context/site-settings-context";
 import { site } from "@/data/site";
@@ -25,6 +26,20 @@ export function FinalCta({ content = {} }: { content?: ContentData }) {
     "primaryButtonText",
     lang,
     "Contact us",
+  );
+  const wechatQrImage = getStringContent(content, "wechatQrImage", "").trim();
+  const whatsappQrImage = getStringContent(content, "whatsappQrImage", "").trim();
+  const wechatQrLabel = getLocalizedContent(
+    content,
+    "wechatQrLabel",
+    lang,
+    lang === "zh" ? "微信扫码咨询" : "WeChat",
+  );
+  const whatsappQrLabel = getLocalizedContent(
+    content,
+    "whatsappQrLabel",
+    lang,
+    lang === "zh" ? "WhatsApp 扫码咨询" : "WhatsApp",
   );
   const phoneLabel =
     settings.primaryPhoneLabel.trim() ||
@@ -56,12 +71,38 @@ export function FinalCta({ content = {} }: { content?: ContentData }) {
             <h2 className="section-title">{title}</h2>
             <p>{description}</p>
             <div className="final-cta-contact-grid">
-              <div className="final-cta-actions">
-                <Link href={primaryButtonLink}>
-                  <button type="button" className="btn btn-lg btn-primary">
+              <div className="final-cta-qr">
+                {wechatQrImage ? (
+                  <div className="final-cta-qr-item final-cta-qr-item--wechat">
+                    <Image
+                      alt="WeChat QR code"
+                      className="final-cta-qr-image"
+                      height={140}
+                      src={wechatQrImage}
+                      unoptimized
+                      width={140}
+                    />
+                    <span>{wechatQrLabel}</span>
+                  </div>
+                ) : null}
+                <div className="final-cta-actions">
+                  <Link href={primaryButtonLink} className="btn btn-lg btn-primary">
                     {primaryButtonText}
-                  </button>
-                </Link>
+                  </Link>
+                </div>
+                {whatsappQrImage ? (
+                  <div className="final-cta-qr-item final-cta-qr-item--whatsapp">
+                    <Image
+                      alt="WhatsApp QR code"
+                      className="final-cta-qr-image"
+                      height={140}
+                      src={whatsappQrImage}
+                      unoptimized
+                      width={140}
+                    />
+                    <span>{whatsappQrLabel}</span>
+                  </div>
+                ) : null}
               </div>
               <div className="final-cta-meta">
                 <div>

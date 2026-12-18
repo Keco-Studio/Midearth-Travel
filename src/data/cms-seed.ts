@@ -601,6 +601,18 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         allowEmpty: true,
         helper: "Shared with Quote Request, Travel Services, and Contact Us.",
       },
+      {
+        key: "wechatQrLabel",
+        label: "WeChat QR label",
+        type: "text",
+        maxLength: 40,
+      },
+      {
+        key: "whatsappQrLabel",
+        label: "WhatsApp QR label",
+        type: "text",
+        maxLength: 40,
+      },
     ],
     {
       image: "/final-cta-travel-flatlay.jpg",
@@ -617,6 +629,10 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
       officeAddressZh: "加拿大安大略省渥太华市布朗森大道",
       wechatQrImage: "/contact/wechat-qr.jpg",
       whatsappQrImage: "/contact/whatsapp-qr.jpg",
+      wechatQrLabel: "WeChat",
+      wechatQrLabelZh: "微信扫码咨询",
+      whatsappQrLabel: "WhatsApp",
+      whatsappQrLabelZh: "WhatsApp 扫码咨询",
     },
   ),
   createModule(
