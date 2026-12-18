@@ -21,7 +21,6 @@ test("keeps homepage modules fixed in the approved order", () => {
       "aboutSection",
       "testimonials",
       "finalCta",
-      "newsletter",
       "footer",
     ],
   );

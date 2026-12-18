@@ -76,7 +76,7 @@ export function withSyncedFinalCtaContactFields(
       };
     }
 
-    if (module.id === "navbar" || module.id === "newsletter" || module.id === "footer") {
+    if (module.id === "navbar" || module.id === "footer") {
       return {
         ...module,
         data: {
@@ -134,7 +134,7 @@ export async function syncSharedPhonesToModules(
   const phones = sharedPhonesFromSettings(settings);
   const updated: HomeModuleRecord[] = [];
 
-  for (const id of ["navbar", "newsletter", "footer"] as const) {
+  for (const id of ["navbar", "footer"] as const) {
     const updatedModule = await patchHomeModuleDataFields(id, phones);
     updated.push(updatedModule);
   }
@@ -147,7 +147,6 @@ export async function syncContactFieldsToGlobalSettings(
 ): Promise<SiteSettings> {
   if (
     module.id === "navbar" ||
-    module.id === "newsletter" ||
     module.id === "footer"
   ) {
     return syncSharedPhonesModuleToSettings(module);
@@ -257,5 +256,5 @@ function sameContactFields(
 
 export type PhoneSyncModuleId = Extract<
   HomeModuleId,
-  "navbar" | "newsletter" | "footer"
+  "navbar" | "footer"
 >;

@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @font-face {
-  font-family: "YanShi XiaXingKai";
+  font-family: "YunFeng JingLong XingShu";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/yan-shi-xia-xing-kai.ttf") format("truetype");
+  src: url("/fonts/yun-feng-jing-long-xing-shu.ttf") format("truetype");
 }
 
 /* Chinese heading font — same as midearth.web.app */

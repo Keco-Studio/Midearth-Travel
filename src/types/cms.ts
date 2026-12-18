@@ -28,7 +28,6 @@ export type HomeModuleId =
   | "aboutSection"
   | "testimonials"
   | "finalCta"
-  | "newsletter"
   | "footer"
   | "bookingPage"
   | "contactPage";

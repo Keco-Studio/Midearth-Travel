@@ -16,7 +16,7 @@
 - Synchronize only `wechatQrImage` and `whatsappQrImage`; labels remain module-specific.
 - Draft saves must not change public QR values; publishing one linked module updates all four public QR values.
 - Keep the existing responsive Travel Services promotional-image frame and show the complete image with `contain`.
-- Use the user-supplied YanShi XiaXingKai only for the Chinese homepage Hero title. The archive has no bundled license notice.
+- Use the user-supplied YunFeng JingLong XingShu only for “中环旅游” in the homepage Hero. The archive's notice requires the asset owner to confirm commercial-use authorization with the original author.
 - Do not rename, merge, migrate, or delete `巴士`, `Bus Tour`, `跟团游`, or `Group Tour` values.
 - Preserve unrelated user changes already present in the worktree and stage only files belonging to each task.
 
@@ -33,16 +33,16 @@
 
 **Interfaces:**
 - Produces: `SHARED_QR_MODULE_IDS`, `isSharedQrModuleId(id)`, `createSharedQrDraftRows(rows, sourceModule, updatedAt)`, and `createSharedQrPublishedRows(rows, sourceId, updatedAt)`.
-- Produces CMS fields `wechatQrImage` and `whatsappQrImage` on `newsletter`, `aboutSection`, `finalCta`, and `contactPage`, all with `allowEmpty: true`.
+- Produces CMS fields `wechatQrImage` and `whatsappQrImage` on `aboutSection`, `finalCta`, and `contactPage`, all with `allowEmpty: true`.
 - Consumes existing `HomeModuleRow`, canonicalization, `createDraftHomeModuleRow`, and `createPublishedHomeModuleRow` utilities.
 
 - [ ] **Step 1: Write failing schema and synchronization tests**
 
-Add assertions that all four modules expose removable image fields and that draft synchronization changes only `draft_data`, while publish synchronization copies the pair to both `published_data` and `draft_data` without changing unrelated keys:
+Add assertions that all three modules expose removable image fields and that draft synchronization changes only `draft_data`, while publish synchronization copies the pair to both `published_data` and `draft_data` without changing unrelated keys:
 
 ```ts
 assert.deepEqual(SHARED_QR_MODULE_IDS, [
-  "aboutSection", "finalCta", "newsletter", "contactPage",
+  "aboutSection", "finalCta", "contactPage",
 ]);
 assert.equal(linked.data.unrelatedCopy, original.data.unrelatedCopy);
 assert.equal(linked.draft_data?.wechatQrImage, "/new-wechat.jpg");
@@ -55,7 +55,7 @@ Run: `npm test -- test/shared-qr-sync.test.ts test/home-content.test.ts`
 
 Expected: failure because the helper and Final CTA/Contact Us QR fields do not exist.
 
-- [ ] **Step 3: Add the four-module schema and pure row helpers**
+- [ ] **Step 3: Add the three-module schema and pure row helpers**
 
 Implement exact shared field extraction:
 
@@ -66,7 +66,7 @@ export type SharedQrImages = {
 };
 
 export const SHARED_QR_MODULE_IDS = [
-  "aboutSection", "finalCta", "newsletter", "contactPage",
+  "aboutSection", "finalCta", "contactPage",
 ] as const;
 ```
 
@@ -265,19 +265,19 @@ git commit -m "fix(services): show complete promotional images"
 ### Task 6: Replace the Chinese Hero title font
 
 **Files:**
-- Create: `public/fonts/yan-shi-xia-xing-kai.ttf`
+- Create: `public/fonts/yun-feng-jing-long-xing-shu.ttf`
 - Modify: `src/app/globals.css`
 - Modify: `src/components/hero.module.css`
 - Delete: `public/fonts/stxingkai.ttf`
 - Test: `test/hero-chinese-typography.test.ts`
 
 **Interfaces:**
-- Produces local font-family name `YanShi XiaXingKai` at weight 400.
+- Produces local font-family name `YunFeng JingLong XingShu` at weight 400.
 - Removes all runtime references to `STXingkai`.
 
-- [ ] **Step 1: Update typography test to require YanShi XiaXingKai**
+- [ ] **Step 1: Update typography test to require YunFeng JingLong XingShu**
 
-Assert the global `@font-face` points to `/fonts/yan-shi-xia-xing-kai.ttf`, the Chinese title uses `YanShi XiaXingKai`, and no CSS mentions `STXingkai`.
+Assert the global `@font-face` points to `/fonts/yun-feng-jing-long-xing-shu.ttf`, only the “中环旅游” brand-name segment uses `YunFeng JingLong XingShu`, and no CSS mentions the replaced fonts.
 
 - [ ] **Step 2: Run the typography test and confirm RED**
 
@@ -287,7 +287,7 @@ Expected: current font remains STXingkai.
 
 - [ ] **Step 3: Add the supplied font asset and update CSS**
 
-Extract `YanShiXiaXingKai-2.ttf` from the user-supplied archive, verify the font metadata and non-empty file, change the font face and Hero selector, and remove the old bundled font. Do not invent a license notice because the archive contains none.
+Extract `YunFengJingLongXingShu-2.ttf` from the user-supplied archive, verify the font metadata and non-empty file, change the font face and Hero selector, and remove the old bundled font. Record that the archive's notice requires commercial-use authorization from the original author.
 
 - [ ] **Step 4: Run typography tests and confirm GREEN**
 
@@ -298,7 +298,7 @@ Expected: pass with no STXingkai reference.
 - [ ] **Step 5: Commit Task 6**
 
 ```bash
-git add public/fonts/yan-shi-xia-xing-kai.ttf src/app/globals.css src/components/hero.module.css test/hero-chinese-typography.test.ts
+git add public/fonts/yun-feng-jing-long-xing-shu.ttf src/app/globals.css src/components/hero.module.css test/hero-chinese-typography.test.ts
 git add -u public/fonts/stxingkai.ttf
 git commit -m "feat(typography): replace Chinese hero title font"
 ```

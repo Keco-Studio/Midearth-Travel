@@ -8,7 +8,7 @@ Implement the six revision groups from `Midearth_网站修改需求_20261217.doc
 
 - Keep QR upload controls inside the existing CMS modules and synchronize the two QR images across them.
 - Keep the existing responsive Travel Services promotional-image frame and show the complete uploaded image inside it with proportional scaling and no cropping.
-- Replace the Chinese homepage title font with the user-supplied YanShi XiaXingKai font.
+- Replace the Chinese homepage brand-name font with the user-supplied YunFeng JingLong XingShu font.
 - Do not merge, rename, or migrate the duplicate Chinese and English Tour Type values in this revision.
 
 ## Scope
@@ -30,7 +30,6 @@ The revision does not create a new QR management workspace, alter unrelated CMS 
 
 Retain or add WeChat and WhatsApp image fields in these existing modules:
 
-- Quote Request (`newsletter`)
 - Travel Services (`aboutSection`)
 - Final CTA (`finalCta`)
 - Contact Us (`contactPage`)
@@ -39,9 +38,9 @@ No new sidebar item, workspace, settings page, or database table is introduced. 
 
 ### Draft and publish behavior
 
-Saving any of the four modules copies its `wechatQrImage` and `whatsappQrImage` values into the draft data of all four modules. The live website is not changed by a draft save.
+Saving any of the three modules copies its `wechatQrImage` and `whatsappQrImage` values into the draft data of all three modules. The live website is not changed by a draft save.
 
-Publishing any of the four modules publishes the same synchronized image pair for all four modules. Therefore one Publish action updates every public QR location together. The implementation uses the existing homepage-module persistence model and performs each draft or publish synchronization as one multi-module persistence operation where the current storage API permits it.
+Publishing any of the three modules publishes the same synchronized image pair for all three modules. Therefore one Publish action updates every public QR location together. The implementation uses the existing homepage-module persistence model and performs each draft or publish synchronization as one multi-module persistence operation where the current storage API permits it.
 
 Removing one QR image synchronizes an empty value. Public components hide that QR item while leaving the other platform unaffected. QR image fields allow an intentional empty value and do not silently restore seed images after deletion.
 
@@ -50,7 +49,7 @@ Removing one QR image synchronizes an empty value. Public components hide that Q
 - Final CTA displays both QR images around the primary gold button on desktop. On mobile the button comes first and the QR items flow beneath it, wrapping if required.
 - Contact Us displays both QR images beneath the map image.
 - Travel Services retains its language-specific behavior: English selects the synchronized WhatsApp image; Chinese selects the synchronized WeChat image.
-- Quote Request is no longer rendered as a standalone homepage section, but its CMS fields and stored data remain available as one of the existing edit locations.
+- Quote Request is retired from the CMS registry and public render tree. Existing database rows are left untouched but are no longer loaded or editable.
 
 ## 2. Contact Us Map Image
 
@@ -70,7 +69,7 @@ This applies to all Travel Services detail pages using the shared component and 
 
 ## 4. Chinese Typography
 
-Replace the locally hosted `STXingkai` font used by the Chinese homepage hero title with the user-supplied `YanShi XiaXingKai`. Host the provided TTF locally. The supplied archive contains no license file, so no license notice is added; commercial web-use authorization remains the asset owner's responsibility. Only the Chinese homepage title changes; other typography remains unchanged.
+Use the user-supplied `YunFengJingLongXingShu-2.ttf` for the four-character Chinese homepage brand name, “中环旅游”. Host the provided TTF locally. The archive's download notice says the distributor does not own the copyright and commercial use requires authorization from the original author; authorization remains the asset owner's responsibility. English copy and all other typography remain unchanged.
 
 Current implementation confirmation: the site does not use Source Han Sans globally. Body copy primarily uses Inter and system sans-serif fallbacks, while selected Chinese headings use ZCOOL XiaoWei. This revision does not perform a site-wide font migration.
 
@@ -80,7 +79,7 @@ Current implementation confirmation: the site does not use Source Han Sans globa
 - Keep the Final CTA primary button and ensure it uses the same `/contact?quote=1` destination.
 - Remove the standalone Quote Request (`Newsletter`) component from the homepage render tree, including its email form.
 - Move its WeChat and WhatsApp QR presentation into Final CTA using the shared image values described above.
-- Keep the Quote Request CMS module and stored content to avoid destructive data removal and preserve its existing QR upload location.
+- Remove Quote Request from the CMS registry and synchronization lists. Keep any historical database row in place to avoid destructive data removal.
 
 The Contact Us route continues to prefill the generic quote-request text when `quote=1` is present.
 
@@ -122,7 +121,7 @@ Automated coverage will verify:
 - Saving synchronizes only linked QR draft fields; publishing synchronizes their live values without overwriting unrelated content.
 - Contact Us exposes and renders the uploaded map image while retaining its Google Maps link and fallback.
 - Travel Services retains the fixed frame and uses `contain` rather than `cover`.
-- The Chinese Hero title uses YanShi XiaXingKai and no longer loads STXingkai.
+- Only “中环旅游” uses YunFeng JingLong XingShu; English and other Chinese copy keep their existing fonts.
 - Bus Tours uses the standard list UI and only includes exact `Bus Tour` Tour Types.
 - Other categories retain their current category-selection behavior.
 

@@ -10,7 +10,6 @@ import type { HomeModuleId, HomeModuleRecord } from "../types/cms.ts";
 export const SHARED_QR_MODULE_IDS = [
   "aboutSection",
   "finalCta",
-  "newsletter",
   "contactPage",
 ] as const satisfies readonly HomeModuleId[];
 

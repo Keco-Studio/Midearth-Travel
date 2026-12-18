@@ -33,17 +33,16 @@ function rows(): HomeModuleRow[] {
   });
 }
 
-test("defines the four existing CMS modules as shared QR edit surfaces", () => {
+test("defines the three visible CMS modules as shared QR edit surfaces", () => {
   assert.deepEqual(SHARED_QR_MODULE_IDS, [
     "aboutSection",
     "finalCta",
-    "newsletter",
     "contactPage",
   ]);
 });
 
 test("saving one QR module synchronizes linked drafts without changing live values", () => {
-  const sourceSeed = homeModuleSeeds.find((module) => module.id === "newsletter");
+  const sourceSeed = homeModuleSeeds.find((module) => module.id === "finalCta");
   assert.ok(sourceSeed);
   const next = createSharedQrDraftRows(
     rows(),
@@ -51,7 +50,7 @@ test("saving one QR module synchronizes linked drafts without changing live valu
       ...sourceSeed,
       data: {
         ...sourceSeed.data,
-        titlePrefixEn: "draft-newsletter",
+        titleEn: "draft-finalCta",
         wechatQrImage: "/new/wechat.jpg",
         whatsappQrImage: "",
       },
@@ -59,7 +58,7 @@ test("saving one QR module synchronizes linked drafts without changing live valu
     "2026-12-18T12:00:00.000Z",
   );
 
-  assert.equal(next.length, 4);
+  assert.equal(next.length, 3);
   for (const row of next) {
     assert.equal(row.draft_data?.wechatQrImage, "/new/wechat.jpg");
     assert.equal(row.draft_data?.whatsappQrImage, "");
@@ -71,22 +70,22 @@ test("saving one QR module synchronizes linked drafts without changing live valu
 test("publishing one QR module updates every live pair without publishing unrelated linked drafts", () => {
   const next = createSharedQrPublishedRows(
     rows(),
-    "newsletter",
+    "finalCta",
     "2026-12-18T13:00:00.000Z",
   );
 
   for (const row of next) {
-    assert.equal(row.published_data.wechatQrImage, "/draft/newsletter-wechat.jpg");
-    assert.equal(row.published_data.whatsappQrImage, "/draft/newsletter-whatsapp.jpg");
-    assert.equal(row.draft_data?.wechatQrImage, "/draft/newsletter-wechat.jpg");
-    const expectedPublishedMarker = row.id === "newsletter"
-      ? "draft-newsletter"
+    assert.equal(row.published_data.wechatQrImage, "/draft/finalCta-wechat.jpg");
+    assert.equal(row.published_data.whatsappQrImage, "/draft/finalCta-whatsapp.jpg");
+    assert.equal(row.draft_data?.wechatQrImage, "/draft/finalCta-wechat.jpg");
+    const expectedPublishedMarker = row.id === "finalCta"
+      ? "draft-finalCta"
       : `published-${row.id}`;
     assert.equal(row.published_data[getMarkerKey(row.id)], expectedPublishedMarker);
     assert.equal(row.draft_data?.[getMarkerKey(row.id)], `draft-${row.id}`);
   }
 
-  const source = next.find((row) => row.id === "newsletter");
+  const source = next.find((row) => row.id === "finalCta");
   const linked = next.find((row) => row.id === "aboutSection");
   assert.equal(source?.status, "published");
   assert.equal(linked?.status, "draft");
@@ -95,6 +94,5 @@ test("publishing one QR module updates every live pair without publishing unrela
 function getMarkerKey(id: HomeModuleRow["id"]): string {
   if (id === "aboutSection") return "deckEn";
   if (id === "finalCta") return "titleEn";
-  if (id === "newsletter") return "titlePrefixEn";
   return "titleEn";
 }

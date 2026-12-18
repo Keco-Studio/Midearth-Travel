@@ -3,10 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 test("takes a quote email to Contact Us and pre-fills the form", () => {
-  const newsletter = readFileSync(
-    new URL("../src/components/newsletter.tsx", import.meta.url),
-    "utf8",
-  );
   const contactRoute = readFileSync(
     new URL("../src/app/contact/page.tsx", import.meta.url),
     "utf8",
@@ -16,7 +12,6 @@ test("takes a quote email to Contact Us and pre-fills the form", () => {
     "utf8",
   );
 
-  assert.match(newsletter, /getContactQuoteHref\(undefined, email\)/);
   assert.match(contactRoute, /email\?: string/);
   assert.match(contactRoute, /prefilledEmail=\{email\}/);
   assert.match(contactRoute, /key=\{`\$\{tour \?\? ""\}:\$\{quote \?\? ""\}:\$\{email \?\? ""\}`\}/);

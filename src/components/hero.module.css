@@ -206,7 +206,7 @@
 
 .titleMainChineseBrand {
   display: inline-block;
-  font-family: "YanShi XiaXingKai", "ZCOOL XiaoWei", serif;
+  font-family: "YunFeng JingLong XingShu", "ZCOOL XiaoWei", serif;
   font-size: clamp(
     var(--hero-title-mobile, 38px),
     5.3vw,

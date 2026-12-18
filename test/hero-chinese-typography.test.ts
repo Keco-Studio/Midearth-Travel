@@ -28,17 +28,17 @@ function declarationsFor(selector: string): Map<string, string> {
   );
 }
 
-test("uses the bundled YanShi XiaXingKai only for the Chinese brand name", () => {
+test("uses the bundled YunFeng JingLong XingShu only for the Chinese brand name", () => {
   const baseTitle = declarationsFor(".titleMain");
   const brandName = declarationsFor(".titleMainChineseBrand");
   const subtitle = declarationsFor(".subtitle:lang(zh)");
 
   assert.match(baseTitle.get("font-size") ?? "", /--hero-title-mobile/);
   assert.match(baseTitle.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.doesNotMatch(baseTitle.get("font-family") ?? "", /YanShi XiaXingKai/);
+  assert.doesNotMatch(baseTitle.get("font-family") ?? "", /YunFeng JingLong XingShu/);
   assert.match(brandName.get("font-size") ?? "", /--hero-title-mobile/);
   assert.match(brandName.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.match(brandName.get("font-family") ?? "", /YanShi XiaXingKai/);
+  assert.match(brandName.get("font-family") ?? "", /YunFeng JingLong XingShu/);
   assert.equal(brandName.get("font-weight"), "400");
   assert.match(brandName.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);
 
@@ -46,12 +46,20 @@ test("uses the bundled YanShi XiaXingKai only for the Chinese brand name", () =>
   assert.equal(subtitle.get("font-weight"), "400");
   assert.match(subtitle.get("letter-spacing") ?? "", /^0\.0[4-8]em$/);
 
-  assert.match(globalCss, /font-family:\s*"YanShi XiaXingKai"/);
-  assert.match(globalCss, /url\("\/fonts\/yan-shi-xia-xing-kai\.ttf"\)/);
+  assert.match(globalCss, /font-family:\s*"YunFeng JingLong XingShu"/);
+  assert.match(globalCss, /url\("\/fonts\/yun-feng-jing-long-xing-shu\.ttf"\)/);
+  assert.doesNotMatch(globalCss, /HongLei XingShu/);
+  assert.doesNotMatch(css, /HongLei XingShu/);
+  assert.doesNotMatch(globalCss, /SanJi XingKai/);
+  assert.doesNotMatch(css, /SanJi XingKai/);
+  assert.doesNotMatch(globalCss, /YanShi XiaXingKai/);
+  assert.doesNotMatch(css, /YanShi XiaXingKai/);
   assert.doesNotMatch(globalCss, /STXingkai/);
   assert.doesNotMatch(css, /STXingkai/);
   assert.equal(
-    existsSync(new URL("../public/fonts/yan-shi-xia-xing-kai.ttf", import.meta.url)),
+    existsSync(
+      new URL("../public/fonts/yun-feng-jing-long-xing-shu.ttf", import.meta.url),
+    ),
     true,
   );
 });
