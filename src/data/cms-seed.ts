@@ -65,16 +65,24 @@ const sharedHomeFieldKeys = new Set([
   TOP_PICKS_DATA_KEY,
 ]);
 
-function isLocalizedCopyField(field: FieldDefinition): boolean {
+function isLocalizedCopyField(
+  moduleId: HomeModuleRecord["id"],
+  field: FieldDefinition,
+): boolean {
+  const isLocalizedContactLabel =
+    moduleId === "contactPage" &&
+    (field.key === "phoneLabel" || field.key === "emailLabel");
+
   return (
     (field.type === "text" || field.type === "textarea") &&
     !field.key.endsWith("En") &&
     !field.key.endsWith("Zh") &&
-    !sharedHomeFieldKeys.has(field.key)
+    (!sharedHomeFieldKeys.has(field.key) || isLocalizedContactLabel)
   );
 }
 
 function localizeModuleDefinition(
+  moduleId: HomeModuleRecord["id"],
   fields: FieldDefinition[],
   data: HomeModuleRecord["data"],
 ): Pick<HomeModuleRecord, "fields" | "data"> {
@@ -83,7 +91,7 @@ function localizeModuleDefinition(
 
   for (const field of fields) {
     const value = data[field.key];
-    if (!isLocalizedCopyField(field)) {
+    if (!isLocalizedCopyField(moduleId, field)) {
       localizedFields.push(field);
       localizedData[field.key] = value;
       continue;
@@ -120,7 +128,7 @@ function createModule(
     throw new Error(`Unknown homepage module: ${id}`);
   }
 
-  const localized = localizeModuleDefinition(fields, data);
+  const localized = localizeModuleDefinition(id, fields, data);
 
   return {
     id,

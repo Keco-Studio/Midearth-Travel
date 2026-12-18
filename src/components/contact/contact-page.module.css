@@ -23,8 +23,9 @@
 .label { color: #c5481f; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .value { color: #183d39; line-height: 1.65; white-space: pre-line; }
 .map { position: relative; display: block; min-height: 220px; margin-top: 30px; overflow: hidden; border: 3px solid #28639b; background: #fcfcfa; text-decoration: none; }
+.mapWithImage { min-height: 0; }
 .map:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-.mapImage { object-fit: contain; object-position: center; }
+.mapImage { display: block; width: 100%; height: auto; }
 .mapPlaceholder { position: absolute; inset: 0; display: block; }
 .mapPlaceholder::before, .mapPlaceholder::after { content: ""; position: absolute; background: #ff9900; }
 .mapPlaceholder::before { width: 100%; height: 22px; top: 38px; left: 0; box-shadow: 0 112px 0 #ff9900; }

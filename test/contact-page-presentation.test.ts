@@ -13,7 +13,7 @@ test("registers an optional Contact Us map image upload", () => {
   assert.equal(field.allowEmpty, true);
 });
 
-test("keeps Google Maps click-through and presents an uploaded map without cropping", () => {
+test("keeps Google Maps click-through and scales an uploaded map at its natural ratio", () => {
   const component = readFileSync(
     new URL("../src/components/contact/contact-page.tsx", import.meta.url),
     "utf8",
@@ -25,9 +25,11 @@ test("keeps Google Maps click-through and presents an uploaded map without cropp
 
   assert.match(component, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
   assert.match(component, /mapImage\s*\?/);
+  assert.match(component, /mapImage\s*\?\s*styles\.mapWithImage/);
   assert.match(component, /className=\{styles\.mapImage\}/);
   assert.match(component, /className=\{styles\.mapPlaceholder\}/);
-  assert.match(css, /\.mapImage\s*\{[\s\S]*object-fit:\s*contain/);
+  assert.match(css, /\.mapWithImage\s*\{[^}]*min-height:\s*0/);
+  assert.match(css, /\.mapImage\s*\{[^}]*display:\s*block;[^}]*width:\s*100%;[^}]*height:\s*auto/);
 });
 
 test("shows the configured WeChat and WhatsApp QR images independently", () => {

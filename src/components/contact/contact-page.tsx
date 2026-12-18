@@ -186,20 +186,22 @@ export function ContactPage({
               <div className={styles.contactRow}><span className={styles.label}>{text.addressLabel}</span><span className={styles.value}>{zh && settings.officeAddressZh.trim() ? settings.officeAddressZh : settings.officeAddress}</span></div>
             </div>
             <a
-              className={styles.map}
+              className={`${styles.map} ${mapImage ? styles.mapWithImage : ""}`}
               href="https://www.google.com/maps/search/?api=1&query=738%20Bronson%20Avenue%2C%20Ottawa%2C%20ON%20K1S%204G3"
               target="_blank"
               rel="noreferrer"
               aria-label={text.mapAriaLabel}
             >
               {mapImage ? (
-                <Image
+                // The CMS accepts arbitrary image dimensions, so the browser needs the
+                // source's natural ratio instead of a fixed next/image ratio.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
                   alt=""
                   className={styles.mapImage}
-                  fill
-                  sizes="(max-width: 820px) 100vw, 60vw"
+                  decoding="async"
+                  loading="lazy"
                   src={mapImage}
-                  unoptimized
                 />
               ) : (
                 <span className={styles.mapPlaceholder}>
