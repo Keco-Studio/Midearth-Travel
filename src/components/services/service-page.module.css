@@ -187,7 +187,7 @@
 
 .promoImageWrap {
   position: relative;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 5 / 1;
   margin: 0 0 1.75rem;
   overflow: hidden;
   background: #e8e2d4;
@@ -380,6 +380,7 @@
   }
 
   .promoImageWrap {
+    aspect-ratio: 16 / 7;
     border-radius: 14px;
   }
 }
