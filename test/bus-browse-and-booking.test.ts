@@ -89,11 +89,12 @@ test("bus region browse groups every live bus tour by its destination", () => {
   ]);
 });
 
-test("bus category enables browse sections with Bus Tours category content", () => {
+test("bus category uses the standard filtered tour list", () => {
   const source = readFileSync(new URL("../src/app/tours/category/[slug]/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /loadPublishedHomeModules|getHomeModule/);
-  assert.match(source, /showBrowseSections=\{slug === "bus-tours"\}/);
-  assert.match(source, /getBusToursContent/);
+  assert.doesNotMatch(source, /showBrowseSections/);
+  assert.doesNotMatch(source, /getBusToursContent|getBusToursMonthEntries/);
+  assert.doesNotMatch(source, /browseMonths|browseContent/);
 });
 
 test("bus browse sections receive category-filtered tours", () => {

@@ -113,39 +113,37 @@ test("normalizes the first URL search value before filtering", () => {
   assert.equal(getTourSearchQuery(undefined), "");
 });
 
-test("counts bus and vacation packages from explicit package flags", () => {
+test("filters Bus Tours by the exact Bus Tour type regardless of legacy flags or categories", () => {
   const tours = [
     {
       ...sampleTours[0],
-      slug: "bus-only",
-      busTourPackage: true,
+      slug: "exact-bus-tour",
+      busTourPackage: false,
       vacationPackage: false,
       tourType: "Bus Tour",
+      destinationCategoryIds: ["europe"],
     },
     {
       ...sampleTours[1],
-      slug: "both",
+      slug: "legacy-flag-only",
       busTourPackage: true,
-      vacationPackage: true,
-      tourType: "Bus Tour",
+      vacationPackage: false,
+      tourType: "巴士",
     },
     {
       ...sampleTours[2],
-      slug: "vacation-only",
+      slug: "category-only",
       region: "Europe",
-      busTourPackage: false,
-      vacationPackage: true,
+      busTourPackage: true,
+      vacationPackage: false,
       tourType: "Group Tour",
+      destinationCategoryIds: ["bus-tours"],
     },
   ] as Tour[];
 
   assert.deepEqual(
     filterToursForCategory(tours, "bus-tours").map((tour) => tour.slug),
-    ["bus-only", "both"],
-  );
-  assert.deepEqual(
-    filterToursForCategory(tours, "vacation-packages").map((tour) => tour.slug),
-    ["both", "vacation-only"],
+    ["exact-bus-tour"],
   );
 });
 
