@@ -10,6 +10,7 @@ import {
   syncSharedPhonesToModules,
 } from "@/lib/office-address-sync";
 import { revalidatePublicSite } from "@/lib/revalidate-public-site";
+import { isSharedQrModuleId } from "@/lib/shared-qr-sync";
 import {
   HomepageTourSelectionConflictError,
   HotSalesConflictError,
@@ -17,9 +18,11 @@ import {
   publishHomeModule,
   publishHotSalesModule,
   publishLinkedSelectionModule,
+  publishSharedQrModules,
   saveHomeModuleDraft,
   saveHotSalesModuleDraft,
   saveLinkedSelectionModuleDraft,
+  saveSharedQrModuleDraft,
 } from "@/lib/supabase-home-content";
 import { loadAdminTours } from "@/lib/supabase-tours";
 import type { HomeModuleId, HomeModuleRecord, SiteSettings } from "@/types/cms";
@@ -65,16 +68,29 @@ export async function PUT(
       if (isRevisionedModule(rawId) && !payload.expectedUpdatedAt) {
         return Response.json({ error: "Homepage module revision is required" }, { status: 400 });
       }
-      const savedModule = rawId === "hotSales"
+      const savedResult = rawId === "hotSales"
         ? await saveHotSalesModuleDraft(canonicalModule, payload.expectedUpdatedAt!)
         : isLinkedSelectionModule(rawId)
           ? await saveLinkedSelectionModuleDraft(
               canonicalModule,
               payload.expectedUpdatedAt!,
             )
-          : await saveHomeModuleDraft(canonicalModule);
+          : isSharedQrModuleId(rawId)
+            ? await saveSharedQrModuleDraft(canonicalModule)
+            : await saveHomeModuleDraft(canonicalModule);
+      const savedModule = "module" in savedResult ? savedResult.module : savedResult;
+      const qrLinkedModules = "linkedModules" in savedResult
+        ? savedResult.linkedModules
+        : [];
       const linked = await syncLinkedModules(savedModule);
-      return Response.json({ module: savedModule, ...linked });
+      return Response.json({
+        module: savedModule,
+        ...linked,
+        linkedModules: mergeLinkedModules(
+          qrLinkedModules,
+          linked.linkedModules ?? [],
+        ),
+      });
     }
 
     if (payload.action === "publish") {
@@ -114,10 +130,25 @@ export async function PUT(
         revalidatePublicSite();
         return Response.json({ module: result.module, tours: result.tours });
       }
-      const publishedModule = await publishHomeModule(rawId);
+      const publishedResult = isSharedQrModuleId(rawId)
+        ? await publishSharedQrModules(rawId)
+        : await publishHomeModule(rawId);
+      const publishedModule = "module" in publishedResult
+        ? publishedResult.module
+        : publishedResult;
+      const qrLinkedModules = "linkedModules" in publishedResult
+        ? publishedResult.linkedModules
+        : [];
       const linked = await syncLinkedModules(publishedModule);
       revalidatePublicSite();
-      return Response.json({ module: publishedModule, ...linked });
+      return Response.json({
+        module: publishedModule,
+        ...linked,
+        linkedModules: mergeLinkedModules(
+          qrLinkedModules,
+          linked.linkedModules ?? [],
+        ),
+      });
     }
 
     return Response.json({ error: "Unsupported homepage module action" }, { status: 400 });
@@ -136,6 +167,16 @@ export async function PUT(
       },
     );
   }
+}
+
+function mergeLinkedModules(
+  ...groups: HomeModuleRecord[][]
+): HomeModuleRecord[] {
+  const modules = new Map<HomeModuleId, HomeModuleRecord>();
+  for (const group of groups) {
+    for (const module of group) modules.set(module.id, module);
+  }
+  return [...modules.values()];
 }
 
 async function syncLinkedModules(module: HomeModuleRecord): Promise<{

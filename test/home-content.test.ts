@@ -274,6 +274,18 @@ test("registers independent removable WhatsApp and WeChat QR settings", () => {
   assert.equal(wechatQr?.allowEmpty, true);
 });
 
+test("registers removable shared QR image fields on every existing edit surface", () => {
+  for (const id of ["aboutSection", "finalCta", "newsletter", "contactPage"] as const) {
+    const module = homeModuleSeeds.find((entry) => entry.id === id);
+    assert.ok(module);
+    for (const key of ["wechatQrImage", "whatsappQrImage"]) {
+      const field = module.fields.find((entry) => entry.key === key);
+      assert.equal(field?.type, "image", `${id}.${key}`);
+      assert.equal(field?.allowEmpty, true, `${id}.${key}`);
+    }
+  }
+});
+
 test("backfills missing legacy WeChat settings but preserves explicit QR removal", () => {
   const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
   const legacyData = { ...about.data };
