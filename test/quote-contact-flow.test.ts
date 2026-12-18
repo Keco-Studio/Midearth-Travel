@@ -26,7 +26,7 @@ test("takes a quote email to Contact Us and pre-fills the form", () => {
   assert.doesNotMatch(contactPage, /useEffect/);
 });
 
-test("aligns the Final CTA button with the email contact column", () => {
+test("centers the Final CTA action below a balanced two-QR row", () => {
   const component = readFileSync(
     new URL("../src/components/final-cta.tsx", import.meta.url),
     "utf8",
@@ -40,7 +40,8 @@ test("aligns the Final CTA button with the email contact column", () => {
   assert.match(component, /className="final-cta-contact-grid"/);
   assert.match(css, /\.final-cta-contact-grid\s*\{[\s\S]*grid-template-columns:\s*repeat\(3,\s*1fr\)/);
   assert.match(css, /\.final-cta-contact-grid\s*\{[\s\S]*row-gap:\s*24px/);
-  assert.match(css, /\.final-cta-actions\s*\{[\s\S]*grid-column:\s*2/);
+  assert.match(css, /\.final-cta-qr\s*\{[\s\S]*grid-template-areas:\s*"wechat whatsapp"\s*"action action"/);
+  assert.match(css, /\.final-cta-actions\s*\{[\s\S]*grid-area:\s*action/);
   assert.match(css, /\.final-cta-meta\s*\{[\s\S]*grid-column:\s*1\s*\/\s*-1/);
   assert.match(css, /\.final-cta-actions \.btn-primary\s*\{[\s\S]*padding:\s*18px\s+36px;[\s\S]*font-size:\s*18px/);
 });
