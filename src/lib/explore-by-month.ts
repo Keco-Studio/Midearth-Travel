@@ -339,18 +339,16 @@ function normalizeDestination(value: unknown): MonthDestination | null {
     typeof dest.localizedDesc === "string" ? dest.localizedDesc : "";
   const name = typeof dest.name === "string" ? dest.name : "";
   const href = typeof dest.href === "string" ? dest.href : "";
+  const id = typeof dest.id === "string" ? dest.id.trim() : "";
   const tourSlug =
     typeof dest.tourSlug === "string" && dest.tourSlug.trim()
       ? dest.tourSlug.trim()
       : extractTourSlugFromHref(href);
 
-  if (!tourSlug && !name.trim()) return null;
+  if (!tourSlug && !name.trim() && !id) return null;
 
   return {
-    id:
-      typeof dest.id === "string" && dest.id.trim()
-        ? dest.id.trim()
-        : createDestinationId(),
+    id: id || createDestinationId(),
     tourSlug,
     name,
     region: typeof dest.region === "string" ? dest.region : "",
