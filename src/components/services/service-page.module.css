@@ -196,7 +196,16 @@
   box-shadow: 0 12px 28px rgba(10, 29, 55, 0.13);
 }
 
+.promoImageBackdrop {
+  object-fit: cover;
+  object-position: center;
+  filter: blur(12px) saturate(0.82);
+  opacity: 0.55;
+  transform: scale(1.08);
+}
+
 .promoImage {
+  z-index: 1;
   object-fit: contain;
   object-position: center;
 }
