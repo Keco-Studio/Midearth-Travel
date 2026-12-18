@@ -87,7 +87,6 @@ const requiredRules = {
   title: [{ required: true, whitespace: true, message: "Enter an English title" }],
   slug: [{ required: true, whitespace: true, message: "Enter a slug" }],
   duration: [{ required: true, whitespace: true, message: "Enter an English duration" }],
-  tourType: [{ required: true, whitespace: true, message: "Enter a tour type" }],
 };
 
 const admissionPriceColumns: ReadonlyArray<{
@@ -338,16 +337,6 @@ export function TourEditor({
             <Col xs={24} md={6}>
               <Form.Item name="code" label="Tour code">
                 <Input />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={6}>
-              <Form.Item name="tourType" label="Tour type (English)" rules={requiredRules.tourType}>
-                <Input />
-              </Form.Item>
-            </Col>
-            <Col xs={24} md={6}>
-              <Form.Item name="localizedTourType" label="Tour type (Chinese)">
-                <Input lang="zh-CN" inputMode="text" className="font-zh" />
               </Form.Item>
             </Col>
             <Col xs={24} md={12}>

@@ -19,7 +19,7 @@ export type TourEditorStorage = {
   records: TourRecord[];
 };
 
-type RequiredTourField = "title" | "slug" | "region" | "duration" | "tourType";
+type RequiredTourField = "title" | "slug" | "region" | "duration";
 type TourEditorErrorField = RequiredTourField | "departureSchedule" | "admissionPrices";
 
 export type TourEditorValidation =
@@ -92,7 +92,6 @@ export function validateTourEditorRecord(record: TourRecord): TourEditorValidati
     errors.region = "Select at least one Where to Go category";
   }
   if (!value.duration) errors.duration = "Enter an English duration";
-  if (!value.tourType) errors.tourType = "Select a tour type";
   if (departureScheduleError) errors.departureSchedule = departureScheduleError;
   if (admissionPricesError) errors.admissionPrices = admissionPricesError;
 

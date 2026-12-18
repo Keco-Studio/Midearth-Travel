@@ -6,6 +6,8 @@ import {
   mergeDestinationCategoryRows,
   type DestinationCategoryRow,
 } from "../src/lib/destination-categories.ts";
+import { applyDestinationCategoryAssignments } from "../src/lib/tour-destination-categories.ts";
+import { mapTravelToursToRecords } from "../src/lib/travel-data-mapper.ts";
 import { getDestinationCategoryTitle } from "../src/lib/destination-category-title.ts";
 import {
   createDefaultBusToursContent,
@@ -42,6 +44,29 @@ test("ignores unknown rows instead of creating unsupported layout slots", () => 
 
   assert.equal(categories.length, 6);
   assert.equal(categories.some((category) => category.id === "unknown"), false);
+});
+
+test("derives the internal compatibility type from Where to Go assignments", () => {
+  const record = mapTravelToursToRecords()[0];
+  const cases = [
+    { ids: ["north-america", "bus-tours"], expected: "Bus Tour" },
+    { ids: ["asia", "vacation-packages"], expected: "Group Tour" },
+    { ids: ["sun-destinations", "vacation-packages"], expected: "Sun Destinations" },
+    { ids: ["europe"], expected: "" },
+  ];
+
+  for (const { ids, expected } of cases) {
+    const updated = applyDestinationCategoryAssignments(
+      {
+        ...record,
+        tourType: "Legacy custom value",
+        destinationCategoryIds: ids,
+      },
+      destinationCategorySeeds,
+    );
+
+    assert.equal(updated.tourType, expected, ids.join(" + "));
+  }
 });
 
 test("selects the configured category title for the active public language", () => {

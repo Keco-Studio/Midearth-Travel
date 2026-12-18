@@ -10,6 +10,10 @@ const adminShellSource = readFileSync(
   new URL("../src/components/admin-shell.tsx", import.meta.url),
   "utf8",
 );
+const toursWorkspaceSource = readFileSync(
+  new URL("../src/components/tours-workspace.tsx", import.meta.url),
+  "utf8",
+);
 
 const sectionTitles = [
   "Tour information",
@@ -137,20 +141,16 @@ test("tour editor marks the Chinese title as a Chinese text input", () => {
   );
 });
 
-test("tour editor separates the URL slug from the localized tour type", () => {
+test("tour management omits the legacy Tour Type controls", () => {
   assert.match(
     editorSource,
     /name="slug" label="Slug \(URL identifier\)"[\s\S]{0,120}<Input readOnly \/>/,
   );
-  assert.match(
-    editorSource,
-    /name="localizedTourType" label="Tour type \(Chinese\)"[\s\S]{0,180}<Input lang="zh-CN" inputMode="text" className="font-zh" \/>/,
-  );
-  assert.match(
-    editorSource,
-    /name="tourType" label="Tour type \(English\)" rules=\{requiredRules\.tourType\}[\s\S]{0,80}<Input \/>/,
-  );
+  assert.doesNotMatch(editorSource, /name="tourType"/);
+  assert.doesNotMatch(editorSource, /name="localizedTourType"/);
   assert.doesNotMatch(editorSource, /TourTypeAutoComplete/);
+  assert.doesNotMatch(toursWorkspaceSource, /title: "Type"/);
+  assert.doesNotMatch(toursWorkspaceSource, /TourTypeAutoComplete/);
 });
 
 test("tour editor accepts only local PDF uploads", () => {
