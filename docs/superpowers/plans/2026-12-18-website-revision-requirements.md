@@ -15,8 +15,8 @@
 - Do not create a new QR management workspace, settings page, or database table.
 - Synchronize only `wechatQrImage` and `whatsappQrImage`; labels remain module-specific.
 - Draft saves must not change public QR values; publishing one linked module updates all four public QR values.
-- Keep the current Travel Services promotional-image frame and show the complete image with `contain`.
-- Use locally hosted Zhi Mang Xing only for the Chinese homepage Hero title and retain its SIL OFL notice.
+- Keep the existing responsive Travel Services promotional-image frame and show the complete image with `contain`.
+- Use the user-supplied YanShi XiaXingKai only for the Chinese homepage Hero title. The archive has no bundled license notice.
 - Do not rename, merge, migrate, or delete `巴士`, `Bus Tour`, `跟团游`, or `Group Tour` values.
 - Preserve unrelated user changes already present in the worktree and stage only files belonging to each task.
 
@@ -228,7 +228,7 @@ git commit -m "feat(contact): manage map image and shared QR contacts"
 - Test: `test/service-page-presentation.test.ts`
 
 **Interfaces:**
-- Keeps the existing `.promoImageWrap` `aspect-ratio: 5 / 1` frame.
+- Keeps the existing `.promoImageWrap` `aspect-ratio: 5 / 1` desktop frame and `16 / 7` mobile frame.
 - Changes only `.promoImage` fitting from `cover` to `contain` and keeps centered positioning.
 
 - [ ] **Step 1: Write a failing CSS assertion**
@@ -265,20 +265,19 @@ git commit -m "fix(services): show complete promotional images"
 ### Task 6: Replace the Chinese Hero title font
 
 **Files:**
-- Create: `public/fonts/zhi-mang-xing-400.ttf`
-- Create: `public/fonts/OFL-Zhi-Mang-Xing.txt`
+- Create: `public/fonts/yan-shi-xia-xing-kai.ttf`
 - Modify: `src/app/globals.css`
 - Modify: `src/components/hero.module.css`
 - Delete: `public/fonts/stxingkai.ttf`
 - Test: `test/hero-chinese-typography.test.ts`
 
 **Interfaces:**
-- Produces local font-family name `Zhi Mang Xing` at weight 400.
+- Produces local font-family name `YanShi XiaXingKai` at weight 400.
 - Removes all runtime references to `STXingkai`.
 
-- [ ] **Step 1: Update typography test to require Zhi Mang Xing**
+- [ ] **Step 1: Update typography test to require YanShi XiaXingKai**
 
-Assert the global `@font-face` points to `/fonts/zhi-mang-xing-400.ttf`, the Chinese title uses `Zhi Mang Xing`, and no CSS mentions `STXingkai`.
+Assert the global `@font-face` points to `/fonts/yan-shi-xia-xing-kai.ttf`, the Chinese title uses `YanShi XiaXingKai`, and no CSS mentions `STXingkai`.
 
 - [ ] **Step 2: Run the typography test and confirm RED**
 
@@ -286,9 +285,9 @@ Run: `npm test -- test/hero-chinese-typography.test.ts`
 
 Expected: current font remains STXingkai.
 
-- [ ] **Step 3: Add the OFL font asset and update CSS**
+- [ ] **Step 3: Add the supplied font asset and update CSS**
 
-Download the canonical Google Fonts `ZhiMangXing-Regular.ttf` and `OFL.txt`, verify successful non-empty files, rename them to the paths above, change the font face and Hero selector, and remove the old bundled font.
+Extract `YanShiXiaXingKai-2.ttf` from the user-supplied archive, verify the font metadata and non-empty file, change the font face and Hero selector, and remove the old bundled font. Do not invent a license notice because the archive contains none.
 
 - [ ] **Step 4: Run typography tests and confirm GREEN**
 
@@ -299,7 +298,7 @@ Expected: pass with no STXingkai reference.
 - [ ] **Step 5: Commit Task 6**
 
 ```bash
-git add public/fonts/zhi-mang-xing-400.ttf public/fonts/OFL-Zhi-Mang-Xing.txt src/app/globals.css src/components/hero.module.css test/hero-chinese-typography.test.ts
+git add public/fonts/yan-shi-xia-xing-kai.ttf src/app/globals.css src/components/hero.module.css test/hero-chinese-typography.test.ts
 git add -u public/fonts/stxingkai.ttf
 git commit -m "feat(typography): replace Chinese hero title font"
 ```

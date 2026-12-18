@@ -7,8 +7,8 @@
 Implement the six revision groups from `Midearth_网站修改需求_20261217.docx`, incorporating the approved clarifications:
 
 - Keep QR upload controls inside the existing CMS modules and synchronize the two QR images across them.
-- Keep the current Travel Services promotional-image frame and show the complete uploaded image inside it.
-- Replace the licensed-style Chinese homepage title font with Zhi Mang Xing.
+- Keep the existing responsive Travel Services promotional-image frame and show the complete uploaded image inside it with proportional scaling and no cropping.
+- Replace the Chinese homepage title font with the user-supplied YanShi XiaXingKai font.
 - Do not merge, rename, or migrate the duplicate Chinese and English Tour Type values in this revision.
 
 ## Scope
@@ -70,7 +70,7 @@ This applies to all Travel Services detail pages using the shared component and 
 
 ## 4. Chinese Typography
 
-Replace the locally hosted `STXingkai` font used by the Chinese homepage hero title with `Zhi Mang Xing`. Host the font locally and retain its SIL Open Font License notice in the repository. Only the Chinese homepage title changes; other typography remains unchanged.
+Replace the locally hosted `STXingkai` font used by the Chinese homepage hero title with the user-supplied `YanShi XiaXingKai`. Host the provided TTF locally. The supplied archive contains no license file, so no license notice is added; commercial web-use authorization remains the asset owner's responsibility. Only the Chinese homepage title changes; other typography remains unchanged.
 
 Current implementation confirmation: the site does not use Source Han Sans globally. Body copy primarily uses Inter and system sans-serif fallbacks, while selected Chinese headings use ZCOOL XiaoWei. This revision does not perform a site-wide font migration.
 
@@ -122,9 +122,8 @@ Automated coverage will verify:
 - Saving synchronizes only linked QR draft fields; publishing synchronizes their live values without overwriting unrelated content.
 - Contact Us exposes and renders the uploaded map image while retaining its Google Maps link and fallback.
 - Travel Services retains the fixed frame and uses `contain` rather than `cover`.
-- The Chinese Hero title uses Zhi Mang Xing and no longer loads STXingkai.
+- The Chinese Hero title uses YanShi XiaXingKai and no longer loads STXingkai.
 - Bus Tours uses the standard list UI and only includes exact `Bus Tour` Tour Types.
 - Other categories retain their current category-selection behavior.
 
 Run the targeted tests first, followed by the complete Node test suite, ESLint, and the Next.js production build. Perform responsive browser checks for the homepage Final CTA, Contact Us, a Travel Services detail page, and Bus Tours in both language modes where relevant.
-
