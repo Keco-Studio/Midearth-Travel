@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import postcss, { type Rule } from "postcss";
+import { splitHeroTitle } from "../src/lib/hero-title.ts";
 
 const css = readFileSync(
   new URL("../src/components/hero.module.css", import.meta.url),
@@ -27,18 +28,19 @@ function declarationsFor(selector: string): Map<string, string> {
   );
 }
 
-test("uses the bundled YanShi XiaXingKai only for the Chinese hero title", () => {
+test("uses the bundled YanShi XiaXingKai only for the Chinese brand name", () => {
   const baseTitle = declarationsFor(".titleMain");
-  const title = declarationsFor(".titleMain:lang(zh)");
+  const brandName = declarationsFor(".titleMainChineseBrand");
   const subtitle = declarationsFor(".subtitle:lang(zh)");
 
   assert.match(baseTitle.get("font-size") ?? "", /--hero-title-mobile/);
   assert.match(baseTitle.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.match(title.get("font-size") ?? "", /--hero-title-mobile/);
-  assert.match(title.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.match(title.get("font-family") ?? "", /YanShi XiaXingKai/);
-  assert.equal(title.get("font-weight"), "400");
-  assert.match(title.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);
+  assert.doesNotMatch(baseTitle.get("font-family") ?? "", /YanShi XiaXingKai/);
+  assert.match(brandName.get("font-size") ?? "", /--hero-title-mobile/);
+  assert.match(brandName.get("font-size") ?? "", /--hero-title-desktop/);
+  assert.match(brandName.get("font-family") ?? "", /YanShi XiaXingKai/);
+  assert.equal(brandName.get("font-weight"), "400");
+  assert.match(brandName.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);
 
   assert.match(subtitle.get("font-family") ?? "", /ZCOOL XiaoWei/);
   assert.equal(subtitle.get("font-weight"), "400");
@@ -52,4 +54,14 @@ test("uses the bundled YanShi XiaXingKai only for the Chinese hero title", () =>
     existsSync(new URL("../public/fonts/yan-shi-xia-xing-kai.ttf", import.meta.url)),
     true,
   );
+});
+
+test("marks only 中环旅游 when the hero title mixes Chinese and English", () => {
+  assert.deepEqual(splitHeroTitle("中环旅游 Midearth Travel"), [
+    { text: "中环旅游", useChineseBrandFont: true },
+    { text: " Midearth Travel", useChineseBrandFont: false },
+  ]);
+  assert.deepEqual(splitHeroTitle("Midearth Travel"), [
+    { text: "Midearth Travel", useChineseBrandFont: false },
+  ]);
 });
