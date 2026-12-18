@@ -78,7 +78,7 @@ test("selects fixed homepage modules without changing registry order", () => {
   assert.equal(state.selectedHomeModuleId, "footer");
   assert.equal(getActiveModule(state).id, "footer");
   assert.deepEqual(
-    state.homeModules.slice(0, 11).map((module) => module.id),
+    state.homeModules.slice(0, 10).map((module) => module.id),
     [
       "navbar",
       "hero",
@@ -89,7 +89,6 @@ test("selects fixed homepage modules without changing registry order", () => {
       "aboutSection",
       "testimonials",
       "finalCta",
-      "newsletter",
       "footer",
     ],
   );

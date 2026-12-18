@@ -10,7 +10,6 @@ export const EXPECTED_HOME_MODULE_IDS = [
   "aboutSection",
   "testimonials",
   "finalCta",
-  "newsletter",
   "footer",
 ] as const satisfies readonly HomeModuleId[];
 
@@ -30,7 +29,6 @@ export const HOME_MODULES: readonly HomeModuleDefinition[] = [
   { id: "aboutSection", name: "Travel Services" },
   { id: "testimonials", name: "Testimonials" },
   { id: "finalCta", name: "Final CTA" },
-  { id: "newsletter", name: "Quote Request" },
   { id: "footer", name: "Footer" },
 ];
 

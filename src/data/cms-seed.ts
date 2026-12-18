@@ -65,16 +65,24 @@ const sharedHomeFieldKeys = new Set([
   TOP_PICKS_DATA_KEY,
 ]);
 
-function isLocalizedCopyField(field: FieldDefinition): boolean {
+function isLocalizedCopyField(
+  moduleId: HomeModuleRecord["id"],
+  field: FieldDefinition,
+): boolean {
+  const isLocalizedContactLabel =
+    moduleId === "contactPage" &&
+    (field.key === "phoneLabel" || field.key === "emailLabel");
+
   return (
     (field.type === "text" || field.type === "textarea") &&
     !field.key.endsWith("En") &&
     !field.key.endsWith("Zh") &&
-    !sharedHomeFieldKeys.has(field.key)
+    (!sharedHomeFieldKeys.has(field.key) || isLocalizedContactLabel)
   );
 }
 
 function localizeModuleDefinition(
+  moduleId: HomeModuleRecord["id"],
   fields: FieldDefinition[],
   data: HomeModuleRecord["data"],
 ): Pick<HomeModuleRecord, "fields" | "data"> {
@@ -83,7 +91,7 @@ function localizeModuleDefinition(
 
   for (const field of fields) {
     const value = data[field.key];
-    if (!isLocalizedCopyField(field)) {
+    if (!isLocalizedCopyField(moduleId, field)) {
       localizedFields.push(field);
       localizedData[field.key] = value;
       continue;
@@ -120,7 +128,7 @@ function createModule(
     throw new Error(`Unknown homepage module: ${id}`);
   }
 
-  const localized = localizeModuleDefinition(fields, data);
+  const localized = localizeModuleDefinition(id, fields, data);
 
   return {
     id,
@@ -212,14 +220,14 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         type: "text",
         maxLength: 30,
         helper:
-          "Shown in the header. Synced with Global Settings, Quote Request, Footer, and Final CTA.",
+          "Shown in the header. Synced with Global Settings, Footer, and Final CTA.",
       },
       {
         key: "secondaryPhoneLabel",
         label: "Secondary phone",
         type: "text",
         maxLength: 30,
-        helper: "Synced with Global Settings, Quote Request, and Footer.",
+        helper: "Synced with Global Settings and Footer.",
       },
     ],
     {
@@ -587,6 +595,32 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         maxLength: 160,
         helper: "Synced with Global Settings → Chinese office address.",
       },
+      {
+        key: "wechatQrImage",
+        label: "WeChat QR image",
+        type: "image",
+        allowEmpty: true,
+        helper: "Shared with Travel Services and Contact Us.",
+      },
+      {
+        key: "whatsappQrImage",
+        label: "WhatsApp QR image",
+        type: "image",
+        allowEmpty: true,
+        helper: "Shared with Travel Services and Contact Us.",
+      },
+      {
+        key: "wechatQrLabel",
+        label: "WeChat QR label",
+        type: "text",
+        maxLength: 40,
+      },
+      {
+        key: "whatsappQrLabel",
+        label: "WhatsApp QR label",
+        type: "text",
+        maxLength: 40,
+      },
     ],
     {
       image: "/final-cta-travel-flatlay.jpg",
@@ -601,65 +635,17 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
       emailLabel: "info@midearth.ca",
       officeAddress: "Bronson Avenue, Ottawa, Ontario",
       officeAddressZh: "加拿大安大略省渥太华市布朗森大道",
-    },
-  ),
-  createModule(
-    "newsletter",
-    10,
-    "Manage quote request copy, phones, email target, and QR images.",
-    "published",
-    [
-      { key: "eyebrow", label: "Eyebrow", type: "text", maxLength: 30 },
-      { key: "titlePrefix", label: "Title prefix", type: "text", required: true, maxLength: 30 },
-      { key: "titleEmphasis", label: "Title emphasis", type: "text", required: true, maxLength: 30 },
-      { key: "deck", label: "Deck", type: "textarea", maxLength: 160 },
-      { key: "emailPlaceholder", label: "Email placeholder", type: "text", maxLength: 40 },
-      {
-        key: "contactLine",
-        label: "Contact line",
-        type: "textarea",
-        maxLength: 220,
-        helper:
-          "Use {{primaryPhone}}, {{secondaryPhone}}, and {{email}}. Values are synced from Global Settings.",
-      },
-      {
-        key: "primaryPhoneLabel",
-        label: "Primary phone",
-        type: "text",
-        maxLength: 30,
-        helper: "Synced with Global Settings, Navigation, and Footer. Tel links come from Global Settings.",
-      },
-      {
-        key: "secondaryPhoneLabel",
-        label: "Secondary phone",
-        type: "text",
-        maxLength: 30,
-        helper: "Synced with Global Settings, Navigation, and Footer. Tel links come from Global Settings.",
-      },
-      { key: "wechatQrImage", label: "WeChat QR image", type: "image" },
-      { key: "wechatQrLabel", label: "WeChat QR label", type: "text", maxLength: 40 },
-      { key: "whatsappQrImage", label: "WhatsApp QR image", type: "image" },
-      { key: "whatsappQrLabel", label: "WhatsApp QR label", type: "text", maxLength: 40 },
-    ],
-    {
-      eyebrow: "Get a Quote",
-      titlePrefix: "Get a",
-      titleEmphasis: "Quote",
-      deck: "Contact us today for personalized travel quotes and the best deals on flights, hotels, and tour packages",
-      emailPlaceholder: "Enter your email",
-      contactLine:
-        "Call us at {{primaryPhone}}{{secondaryPhone}} or email {{email}}",
-      primaryPhoneLabel: "613-236-5226",
-      secondaryPhoneLabel: "613-236-2323",
       wechatQrImage: "/contact/wechat-qr.jpg",
-      wechatQrLabel: "微信扫码咨询",
       whatsappQrImage: "/contact/whatsapp-qr.jpg",
-      whatsappQrLabel: "WhatsApp us",
+      wechatQrLabel: "WeChat",
+      wechatQrLabelZh: "微信扫码咨询",
+      whatsappQrLabel: "WhatsApp",
+      whatsappQrLabelZh: "WhatsApp 扫码咨询",
     },
   ),
   createModule(
     "footer",
-    11,
+    10,
     "Manage footer brand copy, phone labels, and service links. Tour links follow the configured destination categories; tel/mailto come from Global Settings.",
     "published",
     [
@@ -677,14 +663,14 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         label: "Primary phone",
         type: "text",
         maxLength: 30,
-        helper: "Synced with Global Settings, Navigation, and Quote Request.",
+        helper: "Synced with Global Settings and Navigation.",
       },
       {
         key: "secondaryPhoneLabel",
         label: "Secondary phone",
         type: "text",
         maxLength: 30,
-        helper: "Synced with Global Settings, Navigation, and Quote Request.",
+        helper: "Synced with Global Settings and Navigation.",
       },
     ],
     {
@@ -703,7 +689,7 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
   ),
   createModule(
     "bookingPage",
-    12,
+    11,
     "Manage all public booking page copy and its background image. Leave the background blank to use the published homepage Hero image.",
     "published",
     [
@@ -805,7 +791,7 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
   ),
   createModule(
     "contactPage",
-    13,
+    12,
     "Manage all public Contact Us page copy and its background image. Leave the background blank to use the published homepage Hero image.",
     "published",
     [
@@ -814,6 +800,13 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         label: "Background image",
         type: "image",
         helper: "Optional. When empty, uses the published homepage Hero background image.",
+      },
+      {
+        key: "mapImage",
+        label: "Map or street image",
+        type: "image",
+        allowEmpty: true,
+        helper: "Optional image shown inside the office map link. Leave empty to use the map placeholder.",
       },
       { key: "formTitle", label: "Form title", type: "text", required: true, maxLength: 60 },
       { key: "namePlaceholder", label: "Name placeholder", type: "text", required: true, maxLength: 50 },
@@ -833,13 +826,29 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
       { key: "addressLabel", label: "Address label", type: "text", required: true, maxLength: 40 },
       { key: "mapAriaLabel", label: "Map accessibility label", type: "text", required: true, maxLength: 100 },
       { key: "mapText", label: "Map text", type: "text", required: true, maxLength: 80 },
-      { key: "whatsappLabel", label: "WhatsApp label", type: "text", required: true, maxLength: 80 },
+      { key: "wechatQrLabel", label: "WeChat QR label", type: "text", maxLength: 80 },
+      { key: "whatsappQrLabel", label: "WhatsApp QR label", type: "text", maxLength: 80 },
+      {
+        key: "wechatQrImage",
+        label: "WeChat QR image",
+        type: "image",
+        allowEmpty: true,
+        helper: "Shared with Travel Services and Final CTA.",
+      },
+      {
+        key: "whatsappQrImage",
+        label: "WhatsApp QR image",
+        type: "image",
+        allowEmpty: true,
+        helper: "Shared with Travel Services and Final CTA.",
+      },
       { key: "hoursLabel", label: "Hours label", type: "text", required: true, maxLength: 40 },
       { key: "hoursText", label: "Hours text", type: "textarea", required: true, maxLength: 160 },
       { key: "quoteRequestedText", label: "Generic quote request", type: "text", required: true, maxLength: 100 },
     ],
     {
       backgroundImage: "",
+      mapImage: "",
       formTitle: "Request a Quote",
       namePlaceholder: "Name",
       phonePlaceholder: "Phone",
@@ -858,7 +867,10 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
       addressLabel: "Address",
       mapAriaLabel: "Open office directions in Google Maps",
       mapText: "MID⇄EARTH TRAVEL",
-      whatsappLabel: "Scan to reach us on WhatsApp",
+      wechatQrLabel: "Scan to reach us on WeChat",
+      whatsappQrLabel: "Scan to reach us on WhatsApp",
+      wechatQrImage: "/contact/wechat-qr.jpg",
+      whatsappQrImage: "/contact/whatsapp-qr.jpg",
       hoursLabel: "Hours",
       hoursText: "Monday–Friday 10:00 am–5:00 pm\nSaturday & Sunday by appointment",
       quoteRequestedText: "I would like to request a quote.",
@@ -880,7 +892,8 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
       addressLabelZh: "地址",
       mapAriaLabelZh: "在 Google 地图中查看办公室路线",
       mapTextZh: "MID⇄EARTH TRAVEL",
-      whatsappLabelZh: "WhatsApp 扫码咨询",
+      wechatQrLabelZh: "微信扫码咨询",
+      whatsappQrLabelZh: "WhatsApp 扫码咨询",
       hoursLabelZh: "营业时间",
       hoursTextZh: "周一至周五 10:00-17:00\n周六、周日需预约",
       quoteRequestedTextZh: "我想获取报价。",

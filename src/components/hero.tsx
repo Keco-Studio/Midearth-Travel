@@ -18,6 +18,8 @@ import type { ContentData } from "@/lib/content-values";
 import { useLang } from "@/context/lang-context";
 import { resolvePublicHeroSlides } from "@/lib/hero-carousel";
 import { getLocalizedContent } from "@/lib/localized-content";
+import { getContactQuoteHref } from "@/lib/contact-prefill";
+import { splitHeroTitle } from "@/lib/hero-title";
 import {
   getHeroBroadcastContent,
   getHeroFeatureCards,
@@ -43,7 +45,7 @@ export function Hero({
   const primaryButtonText = getLocalizedContent(content, "primaryButtonText", lang, "Explore Tours");
   const primaryButtonLink = "#tours";
   const secondaryButtonText = getLocalizedContent(content, "secondaryButtonText", lang, "Request Quote");
-  const secondaryButtonLink = "#contact";
+  const secondaryButtonLink = getContactQuoteHref();
   const broadcast = getHeroBroadcastContent(content, lang);
   const featureCards = getHeroFeatureCards(content, lang);
   const typography = getHeroTypography(content, lang);
@@ -87,7 +89,17 @@ export function Hero({
       <div className={styles.inner}>
         <div className={styles.headline}>
           <h1 className={styles.title}>
-            <span className={styles.titleMain}>{titleMain}</span>
+            <span className={styles.titleMain}>
+              {splitHeroTitle(titleMain).map((segment, index) =>
+                segment.useChineseBrandFont ? (
+                  <span className={styles.titleMainChineseBrand} key={index}>
+                    {segment.text}
+                  </span>
+                ) : (
+                  segment.text
+                ),
+              )}
+            </span>
           </h1>
 
           <p className={styles.subtitle}>{subtitle}</p>

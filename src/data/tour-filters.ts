@@ -59,14 +59,12 @@ export function filterToursBySearch(
 }
 
 function tourMatchesCategory(tour: Tour, slug: string): boolean {
-  if (Array.isArray(tour.destinationCategoryIds)) {
-    return tour.destinationCategoryIds.includes(slug);
+  if (slug === "bus-tours") {
+    return tour.tourType === "Bus Tour";
   }
 
-  if (slug === "bus-tours") {
-    return typeof tour.busTourPackage === "boolean"
-      ? tour.busTourPackage
-      : tour.tourType === "Bus Tour";
+  if (Array.isArray(tour.destinationCategoryIds)) {
+    return tour.destinationCategoryIds.includes(slug);
   }
 
   if (slug === "vacation-packages") {

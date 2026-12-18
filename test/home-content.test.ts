@@ -274,6 +274,18 @@ test("registers independent removable WhatsApp and WeChat QR settings", () => {
   assert.equal(wechatQr?.allowEmpty, true);
 });
 
+test("registers removable shared QR image fields on every existing edit surface", () => {
+  for (const id of ["aboutSection", "finalCta", "contactPage"] as const) {
+    const homeModule = homeModuleSeeds.find((entry) => entry.id === id);
+    assert.ok(homeModule);
+    for (const key of ["wechatQrImage", "whatsappQrImage"]) {
+      const field = homeModule.fields.find((entry) => entry.key === key);
+      assert.equal(field?.type, "image", `${id}.${key}`);
+      assert.equal(field?.allowEmpty, true, `${id}.${key}`);
+    }
+  }
+});
+
 test("backfills missing legacy WeChat settings but preserves explicit QR removal", () => {
   const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
   const legacyData = { ...about.data };
@@ -296,13 +308,8 @@ test("backfills missing legacy WeChat settings but preserves explicit QR removal
   assert.equal(removed.data.wechatQrImage, "");
 });
 
-test("includes editable localized contact-line copy for the quote request module", () => {
-  const newsletter = homeModuleSeeds.find((module) => module.id === "newsletter");
-
-  assert.ok(newsletter?.fields.some((field) => field.key === "contactLineEn"));
-  assert.ok(newsletter?.fields.some((field) => field.key === "contactLineZh"));
-  assert.match(String(newsletter?.data.contactLineEn), /\{\{primaryPhone\}\}/);
-  assert.equal(newsletter?.data.contactLineZh, "");
+test("does not register the retired Quote Request module", () => {
+  assert.equal(homeModuleSeeds.some((module) => module.id === "newsletter"), false);
 });
 
 test("uses the CMS Chinese Footer defaults when stored legacy fields are blank", () => {

@@ -20,7 +20,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { StatusTag } from "@/components/status-tag";
 import { SyncedHorizontalScroller } from "@/components/synced-horizontal-scroller";
 import { TourEditor } from "@/components/tour-editor";
-import { TourTypeAutoComplete } from "@/components/tour-type-autocomplete";
 import { formatAdminDateTime } from "@/lib/admin-date-time";
 import {
   destinationCategorySeeds,
@@ -29,7 +28,6 @@ import {
 import { createEmptyTourRecord } from "@/lib/create-empty-tour";
 import { scheduleScrollRestoration } from "@/lib/admin-scroll-restoration";
 import { replaceTourEditorRecord, validateTourEditorRecord } from "@/lib/tour-editor-state";
-import { getTourTypeOptions } from "@/lib/tour-type-state";
 import { getTourStatusCounts } from "@/lib/workspace-view-models";
 import { moveTourRecordToPosition } from "@/lib/tour-order";
 import type { HomeModuleRecord, TourRecord } from "@/types/cms";
@@ -43,7 +41,6 @@ type ToursWorkspaceProps = {
 
 type TourWorkspaceState = {
   records: TourRecord[];
-  customTypes: string[];
 };
 
 export function ToursWorkspace({
@@ -65,11 +62,6 @@ export function ToursWorkspace({
   const editingTour = useMemo(
     () => tourState.records.find((tour) => tour.slug === editingSlug) ?? null,
     [editingSlug, tourState.records],
-  );
-
-  const tourTypeOptions = useMemo(
-    () => getTourTypeOptions(tourState.records, tourState.customTypes),
-    [tourState.customTypes, tourState.records],
   );
 
   useLayoutEffect(() => {
@@ -98,7 +90,7 @@ export function ToursWorkspace({
         });
         const payload = await readApiResponse<{ tours: TourRecord[] }>(response);
         if (!controller.signal.aborted) {
-          setTourState({ records: payload.tours, customTypes: [] });
+          setTourState({ records: payload.tours });
           onToursChange?.(payload.tours);
         }
       } catch (error) {
@@ -112,8 +104,8 @@ export function ToursWorkspace({
     return () => controller.abort();
   }, [message, onToursChange, tours.length]);
 
-  function syncRecords(nextRecords: TourRecord[], customTypes = tourState.customTypes) {
-    setTourState({ records: nextRecords, customTypes });
+  function syncRecords(nextRecords: TourRecord[]) {
+    setTourState({ records: nextRecords });
     onToursChange?.(nextRecords);
   }
 
@@ -138,57 +130,6 @@ export function ToursWorkspace({
     setEditingSlug(null);
   }
 
-  function resolveTourType(rawValue: string): { tourType: string; isNew: boolean } | null {
-    const trimmed = rawValue.trim();
-
-    if (!trimmed) {
-      return null;
-    }
-
-    const existing = tourTypeOptions.find(
-      (tourType) => tourType.toLocaleLowerCase("en") === trimmed.toLocaleLowerCase("en"),
-    );
-
-    if (existing) {
-      return { tourType: existing, isNew: false };
-    }
-
-    return { tourType: trimmed, isNew: true };
-  }
-
-  async function commitTourTypeValue(slug: string, rawValue: string) {
-    const resolved = resolveTourType(rawValue);
-
-    if (!resolved) {
-      message.error("Enter a tour type name");
-      return;
-    }
-
-    const current = tourState.records.find((tour) => tour.slug === slug);
-    if (
-      current?.tourType === resolved.tourType &&
-      (!resolved.isNew || tourState.customTypes.includes(resolved.tourType))
-    ) {
-      return;
-    }
-
-    if (!current) return;
-
-    try {
-      const result = await persistTour({ ...current, tourType: resolved.tourType });
-      const saved = result.tour;
-      onLinkedModulesChange?.(result.linkedModules);
-      const nextCustomTypes =
-        resolved.isNew && !tourState.customTypes.includes(resolved.tourType)
-          ? [...tourState.customTypes, resolved.tourType]
-          : tourState.customTypes;
-      syncRecords(replaceTourEditorRecord(tourState.records, saved), nextCustomTypes);
-      message.success("Tour type saved to Supabase");
-    } catch (error) {
-      message.error(getErrorMessage(error, "Tour type could not be saved"));
-    }
-  }
-
   async function handleTourUpdate(record: TourRecord) {
     const validation = validateTourEditorRecord(record);
 
@@ -197,26 +138,11 @@ export function ToursWorkspace({
       return;
     }
 
-    const resolved = resolveTourType(validation.value.tourType);
-
-    if (!resolved) {
-      message.error("Enter a tour type name");
-      return;
-    }
-
-    const updatedRecord = {
-      ...validation.value,
-      tourType: resolved.tourType,
-    };
     try {
-      const result = await persistTour(updatedRecord);
+      const result = await persistTour(validation.value);
       const saved = result.tour;
       onLinkedModulesChange?.(result.linkedModules);
-      const nextCustomTypes =
-        resolved.isNew && !tourState.customTypes.includes(resolved.tourType)
-          ? [...tourState.customTypes, resolved.tourType]
-          : tourState.customTypes;
-      syncRecords(replaceTourEditorRecord(tourState.records, saved), nextCustomTypes);
+      syncRecords(replaceTourEditorRecord(tourState.records, saved));
       closeTourEditor();
       message.success("Tour updated in Supabase");
     } catch (error) {
@@ -322,21 +248,6 @@ export function ToursWorkspace({
     {
       title: "Duration",
       dataIndex: "duration",
-    },
-    {
-      title: "Type",
-      dataIndex: "tourType",
-      width: 192,
-      render: (_, record) => (
-        <TourTypeAutoComplete
-          className="cms-tour-type-select"
-          value={record.tourType}
-          options={tourTypeOptions}
-          aria-label={`Type for ${record.title}`}
-          onClick={(event) => event.stopPropagation()}
-          onCommit={(nextValue) => void commitTourTypeValue(record.slug, nextValue)}
-        />
-      ),
     },
     {
       title: "Status",
@@ -504,7 +415,7 @@ function TourPositionInput({
 }
 
 function createInitialTourWorkspaceState(tours: TourRecord[]): TourWorkspaceState {
-  return { records: tours, customTypes: [] };
+  return { records: tours };
 }
 
 async function readApiResponse<T>(response: Response): Promise<T> {

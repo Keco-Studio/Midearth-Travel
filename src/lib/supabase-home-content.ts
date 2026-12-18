@@ -41,6 +41,11 @@ import {
   type TourRow,
 } from "@/lib/tour-content";
 import { validateTourEditorRecord } from "@/lib/tour-editor-state";
+import {
+  createSharedQrDraftRows,
+  createSharedQrPublishedRows,
+  type SharedQrModuleId,
+} from "@/lib/shared-qr-sync";
 import type { HomeModuleId, HomeModuleRecord, TourRecord } from "@/types/cms";
 
 const HOME_MODULES_TABLE = "home_modules";
@@ -324,6 +329,21 @@ export async function saveHomeModuleDraft(
   return getMergedModule(savedRows, module.id, "draft");
 }
 
+export async function saveSharedQrModuleDraft(
+  module: HomeModuleRecord,
+): Promise<{ module: HomeModuleRecord; linkedModules: HomeModuleRecord[] }> {
+  const rows = await ensureHomeModuleRows();
+  const nextRows = createSharedQrDraftRows(rows, canonicalizeHomeModule(module));
+  const savedRows = await upsertHomeModuleRows(nextRows);
+  const modules = mergeHomeModuleRows(savedRows, "draft");
+  const savedModule = modules.find((entry) => entry.id === module.id);
+  if (!savedModule) throw new Error(`Homepage module is unavailable: ${module.id}`);
+  return {
+    module: savedModule,
+    linkedModules: modules.filter((entry) => entry.id !== module.id),
+  };
+}
+
 export async function publishHomeModule(id: HomeModuleId): Promise<HomeModuleRecord> {
   const existing = await getHomeModuleRow(id);
   const baseRow = existing ?? toHomeModuleRow(getSeedModule(id));
@@ -343,6 +363,21 @@ export async function publishHomeModule(id: HomeModuleId): Promise<HomeModuleRec
   ]);
 
   return getMergedModule(savedRows, id, "published");
+}
+
+export async function publishSharedQrModules(
+  id: SharedQrModuleId,
+): Promise<{ module: HomeModuleRecord; linkedModules: HomeModuleRecord[] }> {
+  const rows = await ensureHomeModuleRows();
+  const nextRows = createSharedQrPublishedRows(rows, id);
+  const savedRows = await upsertHomeModuleRows(nextRows);
+  const sourceRow = savedRows.find((row) => row.id === id);
+  if (!sourceRow) throw new Error(`Homepage module is unavailable: ${id}`);
+  const homeModule = getMergedModule([sourceRow], id, "published");
+  const linkedModules = savedRows
+    .filter((row) => row.id !== id)
+    .map((row) => getMergedModule([row], row.id, "draft"));
+  return { module: homeModule, linkedModules };
 }
 
 async function persistHotSalesState(

@@ -517,40 +517,6 @@
   height: 1px;
 }
 
-.cms-tour-type-tag {
-  margin-inline-end: 0;
-  font-weight: 600;
-  border-radius: 6px;
-}
-
-.cms-tour-type-tag--bus {
-  color: #3d5a63 !important;
-  background: #e8eef0 !important;
-  border-color: rgba(61, 90, 99, 0.25) !important;
-}
-
-.cms-tour-type-tag--group {
-  color: #6b5d4d !important;
-  background: #f0ebe3 !important;
-  border-color: rgba(107, 93, 77, 0.25) !important;
-}
-
-.cms-tour-type-tag--sun {
-  color: #8a6a2a !important;
-  background: #f5e6c8 !important;
-  border-color: rgba(200, 149, 63, 0.35) !important;
-}
-
-.cms-tour-type-tag--custom {
-  color: #4a4438 !important;
-  background: #f4f1ea !important;
-  border-color: #d9d2c5 !important;
-}
-
-.cms-tour-type-select {
-  width: 168px;
-}
-
 .cms-tour-editor {
   width: 100%;
   max-width: 1240px;

@@ -330,9 +330,8 @@ export function AdminShell({
       menuItemRender={(item, dom) => {
         const moduleMatch = item.path?.match(/^\/home\/(.+)$/);
         const moduleId = moduleMatch?.[1] as HomeModuleId | undefined;
-        const moduleIndex = moduleId
-          ? state.homeModules.findIndex((entry) => entry.id === moduleId) + 1
-          : 0;
+        const moduleIndex =
+          typeof item.moduleIndex === "number" ? item.moduleIndex : 0;
 
         if (moduleId && moduleIndex > 0 && item.path) {
           return (

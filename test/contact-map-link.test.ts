@@ -9,6 +9,6 @@ test("links the Contact Us map to the office location in Google Maps", () => {
   );
 
   assert.match(source, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=738%20Bronson%20Avenue%2C%20Ottawa%2C%20ON%20K1S%204G3"/);
-  assert.match(source, /className=\{styles\.map\}/);
+  assert.match(source, /className=\{[^\n]*styles\.map/);
   assert.match(source, /target="_blank"/);
 });

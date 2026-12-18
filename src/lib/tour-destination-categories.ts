@@ -54,10 +54,18 @@ export function applyDestinationCategoryAssignments(
   return {
     ...record,
     destinationCategoryIds: ids,
+    tourType: getCompatibilityTourType(ids),
     busTourPackage: ids.includes("bus-tours"),
     vacationPackage: ids.includes("vacation-packages"),
     region: regionCategory?.titleEn ?? selected[0]?.titleEn ?? record.region,
   };
+}
+
+function getCompatibilityTourType(ids: readonly string[]): string {
+  if (ids.includes("sun-destinations")) return "Sun Destinations";
+  if (ids.includes("bus-tours")) return "Bus Tour";
+  if (ids.includes("vacation-packages")) return "Group Tour";
+  return "";
 }
 
 /** Live badge text from Destination names (falls back to stored region). */

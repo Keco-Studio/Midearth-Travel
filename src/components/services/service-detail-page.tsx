@@ -85,12 +85,13 @@ export function ServiceDetailPage({
             <h1 className={styles.title}>{localizedContent.title}</h1>
             {promoImage ? (
               <div className={styles.promoImageWrap}>
-                <Image
+                {/* CMS image dimensions are unknown, so the browser must use the file's intrinsic ratio. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={promoImage.src}
                   alt={promoImage.alt}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 900px) 100vw, 850px"
+                  loading="eager"
+                  decoding="async"
                   className={styles.promoImage}
                 />
               </div>

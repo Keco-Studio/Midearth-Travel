@@ -204,8 +204,9 @@
   color: #000;
 }
 
-.titleMain:lang(zh) {
-  font-family: "STXingkai", "ZCOOL XiaoWei", serif;
+.titleMainChineseBrand {
+  display: inline-block;
+  font-family: "YunFeng JingLong XingShu", "ZCOOL XiaoWei", serif;
   font-size: clamp(
     var(--hero-title-mobile, 38px),
     5.3vw,

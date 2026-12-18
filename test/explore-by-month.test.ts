@@ -4,12 +4,75 @@ import test from "node:test";
 import {
   assignTourToExploreMonth,
   combineExploreMonthDestinations,
+  createEmptyDestination,
   findExploreMonthForTour,
   parseMonthEntries,
+  resolveExploreByMonthEntries,
   selectTourForExploreDestination,
   serializeMonthEntries,
 } from "../src/lib/explore-by-month.ts";
 import * as exploreByMonthModule from "../src/lib/explore-by-month.ts";
+
+test("keeps a newly added destination row while its tour is unselected", () => {
+  const destination = createEmptyDestination();
+  const months = parseMonthEntries(
+    serializeMonthEntries([
+      {
+        month: "Jan",
+        label: "January",
+        destinations: [destination],
+      },
+    ]),
+  );
+
+  assert.equal(months[0]?.destinations.length, 1);
+  assert.equal(months[0]?.destinations[0]?.id, destination.id);
+  assert.equal(months[0]?.destinations[0]?.tourSlug, "");
+});
+
+test("discards empty destination data without a valid id", () => {
+  for (const id of [undefined, "   "]) {
+    const months = parseMonthEntries(
+      serializeMonthEntries([
+        {
+          month: "Jan",
+          label: "January",
+          destinations: [
+            {
+              id,
+              tourSlug: "",
+              name: "",
+              region: "",
+              tag: "",
+              desc: "",
+              localizedDesc: "",
+              image: "",
+              href: "",
+            },
+          ],
+        },
+      ]),
+    );
+
+    assert.equal(months[0]?.destinations.length, 0);
+  }
+});
+
+test("keeps an unselected editor row out of public destinations", () => {
+  const destination = createEmptyDestination();
+  const months = parseMonthEntries(
+    serializeMonthEntries([
+      {
+        month: "Jan",
+        label: "January",
+        destinations: [destination],
+      },
+    ]),
+  );
+  const resolved = resolveExploreByMonthEntries(months, []);
+
+  assert.equal(resolved[0]?.destinations.length, 0);
+});
 
 test("combines all months in stable order and deduplicates linked tours", () => {
   const destinations = combineExploreMonthDestinations([

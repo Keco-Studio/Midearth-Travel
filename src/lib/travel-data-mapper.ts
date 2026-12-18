@@ -138,14 +138,14 @@ const staticMediaAssets: MediaSeedInput[] = [
     url: "/contact/wechat-qr.jpg",
     type: "qr",
     sizeLabel: "13 KB",
-    usedBy: ["Quote Request"],
+    usedBy: ["Travel Services", "Final CTA", "Contact Us"],
   },
   {
     fileName: "whatsapp-qr.jpg",
     url: "/contact/whatsapp-qr.jpg",
     type: "qr",
     sizeLabel: "13 KB",
-    usedBy: ["Quote Request"],
+    usedBy: ["Travel Services", "Final CTA", "Contact Us"],
   },
   {
     fileName: "logo.png",

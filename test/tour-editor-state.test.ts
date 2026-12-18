@@ -115,7 +115,7 @@ test("drops legacy room prices while preserving the room-selection switch", () =
   }
 });
 
-test("allows a blank region when the tour has a destination category", () => {
+test("does not require the legacy Tour Type when categories are assigned", () => {
   const record = mapTravelToursToRecords()[0];
 
   assert.deepEqual(
@@ -133,7 +133,6 @@ test("allows a blank region when the tour has a destination category", () => {
         title: "Enter an English title",
         slug: "Enter a slug",
         duration: "Enter an English duration",
-        tourType: "Select a tour type",
       },
     },
   );

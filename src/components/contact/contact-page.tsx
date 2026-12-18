@@ -11,7 +11,7 @@ import {
   getContactReferenceLine,
   reduceContactSubmissionState,
 } from "@/lib/contact-submission-state";
-import { type ContentData } from "@/lib/content-values";
+import { getStringContent, type ContentData } from "@/lib/content-values";
 import { getLocalizedContent } from "@/lib/localized-content";
 import styles from "./contact-page.module.css";
 
@@ -50,11 +50,25 @@ export function ContactPage({
     addressLabel: getLocalizedContent(content, "addressLabel", lang, "Address"),
     mapAriaLabel: getLocalizedContent(content, "mapAriaLabel", lang, "Open office directions in Google Maps"),
     mapText: getLocalizedContent(content, "mapText", lang, "MID⇄EARTH TRAVEL"),
-    whatsappLabel: getLocalizedContent(content, "whatsappLabel", lang, "Scan to reach us on WhatsApp"),
+    wechatQrLabel: getLocalizedContent(
+      content,
+      "wechatQrLabel",
+      lang,
+      lang === "zh" ? "微信扫码咨询" : "Scan to reach us on WeChat",
+    ),
+    whatsappQrLabel: getLocalizedContent(
+      content,
+      "whatsappQrLabel",
+      lang,
+      "Scan to reach us on WhatsApp",
+    ),
     hoursLabel: getLocalizedContent(content, "hoursLabel", lang, "Hours"),
     hoursText: getLocalizedContent(content, "hoursText", lang, "Monday-Friday 10:00 am-5:00 pm\nSaturday & Sunday by appointment"),
     quoteRequestedText: getLocalizedContent(content, "quoteRequestedText", lang, "I would like to request a quote."),
   };
+  const mapImage = getStringContent(content, "mapImage", "").trim();
+  const wechatQrImage = getStringContent(content, "wechatQrImage", "").trim();
+  const whatsappQrImage = getStringContent(content, "whatsappQrImage", "").trim();
   const [form, setForm] = useState(() => ({
     name: "",
     phone: "",
@@ -172,15 +186,59 @@ export function ContactPage({
               <div className={styles.contactRow}><span className={styles.label}>{text.addressLabel}</span><span className={styles.value}>{zh && settings.officeAddressZh.trim() ? settings.officeAddressZh : settings.officeAddress}</span></div>
             </div>
             <a
-              className={styles.map}
+              className={`${styles.map} ${mapImage ? styles.mapWithImage : ""}`}
               href="https://www.google.com/maps/search/?api=1&query=738%20Bronson%20Avenue%2C%20Ottawa%2C%20ON%20K1S%204G3"
               target="_blank"
               rel="noreferrer"
               aria-label={text.mapAriaLabel}
             >
-              <span className={styles.mapText}>{text.mapText}</span>
+              {mapImage ? (
+                // The CMS accepts arbitrary image dimensions, so the browser needs the
+                // source's natural ratio instead of a fixed next/image ratio.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  alt=""
+                  className={styles.mapImage}
+                  decoding="async"
+                  loading="lazy"
+                  src={mapImage}
+                />
+              ) : (
+                <span className={styles.mapPlaceholder}>
+                  <span className={styles.mapText}>{text.mapText}</span>
+                </span>
+              )}
             </a>
-            <div className={styles.qrRow}><Image className={styles.qr} src="/contact/whatsapp-qr.jpg" alt="WhatsApp" width={148} height={148} unoptimized /><span className={styles.value}>{text.whatsappLabel}</span></div>
+            {wechatQrImage || whatsappQrImage ? (
+              <div className={styles.qrList}>
+                {wechatQrImage ? (
+                  <div className={styles.qrRow}>
+                    <Image
+                      alt="WeChat QR code"
+                      className={styles.qr}
+                      height={148}
+                      src={wechatQrImage}
+                      unoptimized
+                      width={148}
+                    />
+                    <span className={styles.value}>{text.wechatQrLabel}</span>
+                  </div>
+                ) : null}
+                {whatsappQrImage ? (
+                  <div className={styles.qrRow}>
+                    <Image
+                      alt="WhatsApp QR code"
+                      className={styles.qr}
+                      height={148}
+                      src={whatsappQrImage}
+                      unoptimized
+                      width={148}
+                    />
+                    <span className={styles.value}>{text.whatsappQrLabel}</span>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             <div className={styles.hours}><span className={styles.label}>{text.hoursLabel}</span><span>{text.hoursText}</span></div>
           </section>
         </div>
