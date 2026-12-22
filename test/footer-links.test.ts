@@ -11,6 +11,7 @@ import {
 } from "../src/lib/footer-links.ts";
 import { destinationCategorySeeds } from "../src/lib/destination-categories.ts";
 import { homeModuleSeeds } from "../src/data/cms-seed.ts";
+import { services } from "../src/data/services.ts";
 import { canonicalizeHomeModule } from "../src/lib/home-content.ts";
 import { getServicePageSlugs } from "../src/data/service-pages.ts";
 
@@ -40,6 +41,46 @@ test("uses configured Chinese category names for Footer tour links", () => {
   assert.deepEqual(
     getCategoryFooterLinks(destinationCategorySeeds, "zh").map(({ label }) => label),
     ["北美", "亚洲", "欧洲", "阳光度假目的地", "巴士旅行团", "度假套餐"],
+  );
+});
+
+test("footer service links follow the current service names", () => {
+  const renamedServices = services.map((service) =>
+    service.id === "charters"
+      ? { ...service, title: "Private Coach Charters", titleZh: "私人包车" }
+      : service,
+  );
+
+  assert.deepEqual(
+    getPublishedFooterLinks({}, "en", renamedServices).serviceLinks.map(
+      ({ id, label, href }) => ({ id, label, href }),
+    ),
+    [
+      {
+        id: "flights-hotels",
+        label: "Flights & Hotels",
+        href: "/services/flights-hotels",
+      },
+      {
+        id: "charters",
+        label: "Private Coach Charters",
+        href: "/services/charters",
+      },
+      {
+        id: "travel-insurance",
+        label: "Travel Insurance",
+        href: "/services/travel-insurance",
+      },
+      {
+        id: "visa-application",
+        label: "Visa Application",
+        href: "/services/visa-application",
+      },
+    ],
+  );
+  assert.equal(
+    getPublishedFooterLinks({}, "zh", renamedServices).serviceLinks[1]?.label,
+    "私人包车",
   );
 });
 

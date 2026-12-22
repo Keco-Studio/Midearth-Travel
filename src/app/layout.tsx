@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import localFont from "next/font/local";
 import { FooterContentProvider } from "@/context/footer-content-context";
 import { LangProvider } from "@/context/lang-context";
 import { NavbarContentProvider } from "@/context/navbar-content-context";
@@ -9,6 +10,33 @@ import { resolveStoredLanguage } from "@/lib/localized-content";
 import { loadPublishedHomeModules } from "@/lib/supabase-home-content";
 import { loadGlobalSettings } from "@/lib/supabase-global-settings";
 import "./globals.css";
+
+const sourceHanSans = localFont({
+  src: "./fonts/source-han-sans-sc-regular.woff2",
+  display: "swap",
+  preload: false,
+  weight: "400",
+  variable: "--font-source-han-sans",
+});
+
+const sourceHanSerif = localFont({
+  src: [
+    {
+      path: "./fonts/source-han-serif-cn-regular.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "./fonts/source-han-serif-cn-bold.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+  preload: false,
+  variable: "--font-source-han-serif",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -40,26 +68,10 @@ export default async function RootLayout({
   const footerContent = getHomeModule(modules, "footer").data;
 
   return (
-    <html lang={initialLang === "zh" ? "zh-Hans" : "en"} className="h-full antialiased">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          rel="preload"
-          href="/fonts/zcool-xiaowei-400.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-      </head>
+    <html
+      lang={initialLang === "zh" ? "zh-Hans" : "en"}
+      className={`${sourceHanSans.variable} ${sourceHanSerif.variable} h-full antialiased`}
+    >
       <body className="min-h-full font-sans antialiased">
         <SiteSettingsProvider settings={settings}>
           <NavbarContentProvider content={navbarContent}>

@@ -68,7 +68,11 @@ export default async function Home() {
         testimonials={homepageTestimonials}
       />
       <FinalCta content={finalCta} />
-      <Footer content={footer} categories={categories} />
+      <Footer
+        content={footer}
+        categories={categories}
+        services={homepageServices}
+      />
     </main>
   );
 }

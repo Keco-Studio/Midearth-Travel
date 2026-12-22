@@ -10,10 +10,9 @@
   --reviews-r-xl: 28px;
   --reviews-container: 1240px;
   --reviews-pad-section: clamp(64px, 9vw, 128px);
-  --reviews-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   padding: var(--reviews-pad-section) 0;
   background: var(--reviews-bg-cream);
-  font-family: var(--reviews-font-sans);
+  font-family: var(--font-sans);
 }
 
 .container {

@@ -4,6 +4,7 @@ import {
   destinationCategorySeeds,
   type DestinationCategory,
 } from "./destination-categories.ts";
+import type { Service } from "../data/services.ts";
 
 export type FooterLink = {
   id: string;
@@ -16,6 +17,11 @@ export type FooterLinkIssue = {
   id: string;
   message: string;
 };
+
+export type ServiceFooterSource = Pick<
+  Service,
+  "id" | "slug" | "title" | "titleZh"
+>;
 
 export const FOOTER_SERVICE_LINKS_KEY = "serviceLinksData";
 export const FOOTER_LINK_FIELD_KEYS = [FOOTER_SERVICE_LINKS_KEY] as const;
@@ -65,9 +71,29 @@ export function getFooterLinkEditorData(content: ContentData): {
   };
 }
 
-export function getPublishedFooterLinks(content: ContentData, lang: "en" | "zh" = "en"): {
+export function getPublishedFooterLinks(
+  content: ContentData,
+  lang: "en" | "zh" = "en",
+  services?: readonly ServiceFooterSource[],
+): {
   serviceLinks: FooterLink[];
 } {
+  if (services) {
+    return {
+      serviceLinks: services
+        .map((service) => ({
+          id: service.id,
+          label:
+            lang === "zh" && service.titleZh?.trim()
+              ? service.titleZh.trim()
+              : service.title.trim(),
+          labelZh: service.titleZh?.trim() || undefined,
+          href: `/services/${service.slug}`,
+        }))
+        .filter(isPublishableLink),
+    };
+  }
+
   const links = getFooterLinkEditorData(content);
   const seededHrefById = new Map(
     footerServiceLinkSeeds.map((link) => [link.id, link.href]),
