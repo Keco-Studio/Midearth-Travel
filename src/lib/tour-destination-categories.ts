@@ -4,6 +4,19 @@ import {
 } from "./destination-categories.ts";
 import type { TourRecord } from "../types/cms.ts";
 
+export const TOUR_CATEGORY_TYPE_OPTIONS = [
+  "Bus Tour",
+  "Vacation Package",
+  "Caribbean",
+  "Region",
+] as const;
+
+export type TourCategoryType = (typeof TOUR_CATEGORY_TYPE_OPTIONS)[number];
+
+const BUS_TOURS_CATEGORY_ID = "bus-tours";
+const VACATION_PACKAGES_CATEGORY_ID = "vacation-packages";
+const CARIBBEAN_CATEGORY_ID = "sun-destinations";
+
 const regionAliasToId: Record<string, string> = {
   "north america": "north-america",
   canada: "north-america",
@@ -54,18 +67,81 @@ export function applyDestinationCategoryAssignments(
   return {
     ...record,
     destinationCategoryIds: ids,
-    tourType: getCompatibilityTourType(ids),
-    busTourPackage: ids.includes("bus-tours"),
-    vacationPackage: ids.includes("vacation-packages"),
+    tourType: getTourCategoryType({ ...record, destinationCategoryIds: ids }, categories),
+    busTourPackage: ids.includes(BUS_TOURS_CATEGORY_ID),
+    vacationPackage: ids.includes(VACATION_PACKAGES_CATEGORY_ID),
     region: regionCategory?.titleEn ?? selected[0]?.titleEn ?? record.region,
   };
 }
 
-function getCompatibilityTourType(ids: readonly string[]): string {
-  if (ids.includes("sun-destinations")) return "Sun Destinations";
-  if (ids.includes("bus-tours")) return "Bus Tour";
-  if (ids.includes("vacation-packages")) return "Group Tour";
-  return "";
+export function getTourCategoryType(
+  record: Pick<TourRecord, "destinationCategoryIds" | "tourType">,
+  categories: readonly DestinationCategory[] = destinationCategorySeeds,
+): TourCategoryType {
+  const ids = uniqueIds(record.destinationCategoryIds ?? []);
+  if (ids.includes(BUS_TOURS_CATEGORY_ID)) return "Bus Tour";
+  if (ids.includes(VACATION_PACKAGES_CATEGORY_ID)) return "Vacation Package";
+  if (ids.includes(CARIBBEAN_CATEGORY_ID)) return "Caribbean";
+  if (categories.some((category) => category.kind === "route" && ids.includes(category.id))) {
+    return "Region";
+  }
+
+  const storedType = record.tourType.trim().toLocaleLowerCase("en");
+  if (storedType === "bus tour") return "Bus Tour";
+  if (storedType === "vacation package" || storedType === "group tour") {
+    return "Vacation Package";
+  }
+  if (storedType === "caribbean" || storedType === "sun destinations") return "Caribbean";
+  return "Region";
+}
+
+export function applyTourCategoryType(
+  record: TourRecord,
+  type: TourCategoryType,
+  categories: readonly DestinationCategory[] = destinationCategorySeeds,
+): TourRecord {
+  const routeIds = new Set(
+    categories
+      .filter((category) => category.kind === "route")
+      .map((category) => category.id),
+  );
+  const retainedIds = uniqueIds(record.destinationCategoryIds ?? []).filter(
+    (id) =>
+      id !== BUS_TOURS_CATEGORY_ID &&
+      id !== VACATION_PACKAGES_CATEGORY_ID &&
+      id !== CARIBBEAN_CATEGORY_ID,
+  );
+
+  let destinationCategoryIds: string[];
+  if (type === "Bus Tour") {
+    destinationCategoryIds = [...retainedIds, BUS_TOURS_CATEGORY_ID];
+  } else if (type === "Vacation Package") {
+    destinationCategoryIds = [...retainedIds, VACATION_PACKAGES_CATEGORY_ID];
+  } else if (type === "Caribbean") {
+    destinationCategoryIds = [
+      ...retainedIds.filter((id) => !routeIds.has(id)),
+      CARIBBEAN_CATEGORY_ID,
+    ];
+  } else {
+    destinationCategoryIds = retainedIds;
+  }
+
+  if (!hasTourRegionAssignment({ destinationCategoryIds }, categories)) {
+    throw new Error("Select a region in tour details first");
+  }
+
+  return applyDestinationCategoryAssignments(
+    { ...record, tourType: type, destinationCategoryIds },
+    categories,
+  );
+}
+
+export function hasTourRegionAssignment(
+  record: Pick<TourRecord, "destinationCategoryIds">,
+  categories: readonly DestinationCategory[] = destinationCategorySeeds,
+): boolean {
+  const ids = new Set(uniqueIds(record.destinationCategoryIds ?? []));
+  return categories.some((category) => category.kind === "route" && ids.has(category.id));
 }
 
 /** Live badge text from Destination names (falls back to stored region). */

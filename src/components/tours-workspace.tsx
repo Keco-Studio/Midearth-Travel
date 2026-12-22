@@ -12,6 +12,7 @@ import {
   Image,
   InputNumber,
   Row,
+  Select,
   Space,
   Statistic,
   Typography,
@@ -30,6 +31,13 @@ import { scheduleScrollRestoration } from "@/lib/admin-scroll-restoration";
 import { replaceTourEditorRecord, validateTourEditorRecord } from "@/lib/tour-editor-state";
 import { getTourStatusCounts } from "@/lib/workspace-view-models";
 import { moveTourRecordToPosition } from "@/lib/tour-order";
+import {
+  applyTourCategoryType,
+  getTourCategoryType,
+  TOUR_CATEGORY_TYPE_OPTIONS,
+  type TourCategoryType,
+} from "@/lib/tour-destination-categories";
+import { createTourListSaveRunner } from "@/lib/tour-type-save";
 import type { HomeModuleRecord, TourRecord } from "@/types/cms";
 
 type ToursWorkspaceProps = {
@@ -55,6 +63,8 @@ export function ToursWorkspace({
   );
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
+  const [savingTypeSlug, setSavingTypeSlug] = useState<string | null>(null);
+  const listSaveRunnerRef = useRef(createTourListSaveRunner());
   const listScrollPositionRef = useRef<number | null>(null);
   const restoreListScrollRef = useRef(false);
   const counts = getTourStatusCounts(tourState.records);
@@ -150,6 +160,28 @@ export function ToursWorkspace({
     }
   }
 
+  async function updateTourType(record: TourRecord, type: TourCategoryType) {
+    await listSaveRunnerRef.current.runTypeSave(async () => {
+      setSavingTypeSlug(record.slug);
+      try {
+        const updated = applyTourCategoryType(record, type, destinationCategories);
+        const validation = validateTourEditorRecord(updated);
+        if (!validation.ok) {
+          throw new Error(Object.values(validation.errors)[0] ?? "Invalid tour");
+        }
+
+        const result = await persistTour(validation.value);
+        onLinkedModulesChange?.(result.linkedModules);
+        syncRecords(replaceTourEditorRecord(tourState.records, result.tour));
+        message.success("Tour type saved to Supabase");
+      } catch (error) {
+        message.error(getErrorMessage(error, "Tour type could not be saved"));
+      } finally {
+        setSavingTypeSlug(null);
+      }
+    });
+  }
+
   async function persistTour(record: TourRecord): Promise<{
     tour: TourRecord;
     linkedModules: HomeModuleRecord[];
@@ -166,40 +198,42 @@ export function ToursWorkspace({
   }
 
   async function moveTour(slug: string, position: number) {
-    if (savingOrder) return;
+    await listSaveRunnerRef.current.runOrderSave(async () => {
+      if (savingOrder) return;
 
-    const previousState = tourState;
-    let records: TourRecord[];
-    try {
-      records = moveTourRecordToPosition(previousState.records, slug, position);
-    } catch (error) {
-      message.error(getErrorMessage(error, "Enter a valid tour position"));
-      return;
-    }
-    if (records.map((record) => record.slug).join("\n") === previousState.records.map((record) => record.slug).join("\n")) {
-      return;
-    }
+      const previousState = tourState;
+      let records: TourRecord[];
+      try {
+        records = moveTourRecordToPosition(previousState.records, slug, position);
+      } catch (error) {
+        message.error(getErrorMessage(error, "Enter a valid tour position"));
+        return;
+      }
+      if (records.map((record) => record.slug).join("\n") === previousState.records.map((record) => record.slug).join("\n")) {
+        return;
+      }
 
-    setTourState({ ...previousState, records });
-    onToursChange?.(records);
-    setSavingOrder(true);
-    try {
-      const response = await fetch("/api/admin/tours/order", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderedSlugs: records.map((record) => record.slug) }),
-      });
-      const payload = await readApiResponse<{ tours: TourRecord[] }>(response);
-      setTourState({ ...previousState, records: payload.tours });
-      onToursChange?.(payload.tours);
-      message.success("Tour display order saved");
-    } catch (error) {
-      setTourState(previousState);
-      onToursChange?.(previousState.records);
-      message.error(getErrorMessage(error, "Tour order could not be saved"));
-    } finally {
-      setSavingOrder(false);
-    }
+      setTourState({ ...previousState, records });
+      onToursChange?.(records);
+      setSavingOrder(true);
+      try {
+        const response = await fetch("/api/admin/tours/order", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderedSlugs: records.map((record) => record.slug) }),
+        });
+        const payload = await readApiResponse<{ tours: TourRecord[] }>(response);
+        setTourState({ ...previousState, records: payload.tours });
+        onToursChange?.(payload.tours);
+        message.success("Tour display order saved");
+      } catch (error) {
+        setTourState(previousState);
+        onToursChange?.(previousState.records);
+        message.error(getErrorMessage(error, "Tour order could not be saved"));
+      } finally {
+        setSavingOrder(false);
+      }
+    });
   }
 
   async function uploadTourImage(slug: string, file: File): Promise<string> {
@@ -250,6 +284,26 @@ export function ToursWorkspace({
       dataIndex: "duration",
     },
     {
+      title: "Type",
+      dataIndex: "tourType",
+      width: 170,
+      render: (_, record) => (
+        <Select<TourCategoryType>
+          aria-label={`Type for ${record.title}`}
+          value={getTourCategoryType(record, destinationCategories)}
+          options={TOUR_CATEGORY_TYPE_OPTIONS.map((type) => ({
+            value: type,
+            label: type,
+          }))}
+          disabled={savingTypeSlug !== null || savingOrder}
+          loading={savingTypeSlug === record.slug}
+          style={{ width: "100%" }}
+          onClick={(event) => event.stopPropagation()}
+          onChange={(type) => void updateTourType(record, type)}
+        />
+      ),
+    },
+    {
       title: "Status",
       dataIndex: "status",
       render: (_, record) => <StatusTag status={record.status} />,
@@ -270,7 +324,7 @@ export function ToursWorkspace({
             key={`${record.slug}-${index}`}
             position={index + 1}
             max={tourState.records.length}
-            disabled={savingOrder}
+            disabled={savingOrder || savingTypeSlug !== null}
             label={`Display position for ${record.title}`}
             onCommit={(position) => void moveTour(record.slug, position)}
           />
