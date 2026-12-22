@@ -4,7 +4,7 @@ import type { ContentStatus, TourRecord } from "../types/cms.ts";
 import { parseItineraryFromRichText, hasDayByDayHeading } from "./tour-itinerary-parser.ts";
 import { normalizeRichText, richTextToPlainText } from "./rich-text-content.ts";
 import { resolveTourDestinationCategoryIds } from "./tour-destination-categories.ts";
-import { validateTourEditorRecord } from "./tour-editor-state.ts";
+import { validateStoredTourRecord } from "./tour-editor-state.ts";
 import { orderTourRecords } from "./tour-order.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
 import { normalizeAdmissionPriceRows } from "./admission-prices.ts";
@@ -300,7 +300,7 @@ export function normalizeStoredTour(
   if (!Object.hasOwn(storedData, "departureSchedule")) {
     delete candidate.departureSchedule;
   }
-  const validation = validateTourEditorRecord(candidate);
+  const validation = validateStoredTourRecord(candidate);
   return validation.ok ? validation.value : fallback ? cloneTourRecord(fallback) : null;
 }
 

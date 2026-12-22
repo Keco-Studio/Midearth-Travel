@@ -38,6 +38,27 @@ test("merges stored tour records over seeds and keeps new records", () => {
   assert.equal(records.find((record) => record.slug === "new-tour")?.title, "New tour");
 });
 
+test("keeps a custom stored tour with a legacy region while it awaits category migration", () => {
+  const custom: TourRow = {
+    ...toTourRow(seed),
+    slug: "africa-custom-tour",
+    data: {
+      ...seed,
+      slug: "africa-custom-tour",
+      title: "Africa custom tour",
+      region: "Africa",
+      destinationCategoryIds: [],
+    },
+  };
+
+  const stored = mergeTourRows([custom]).find(
+    (record) => record.slug === "africa-custom-tour",
+  );
+
+  assert.equal(stored?.title, "Africa custom tour");
+  assert.equal(stored?.region, "Africa");
+});
+
 test("merges stored tours in their configured display order", () => {
   const firstSeed = tourSeeds[0];
   const secondSeed = tourSeeds[1];

@@ -4,6 +4,7 @@ import {
   TOUR_EDITOR_STORAGE_KEY,
   applyTourEditorRecords,
   buildTourEditorStorage,
+  parseTourEditorRecord,
   parseTourEditorStorage,
   replaceTourEditorRecord,
   validateTourEditorRecord,
@@ -136,6 +137,33 @@ test("does not require the legacy Tour Type when categories are assigned", () =>
       },
     },
   );
+});
+
+test("requires a region assignment instead of accepting Bus Tours alone", () => {
+  const record = mapTravelToursToRecords()[0];
+
+  const validation = validateTourEditorRecord({
+    ...record,
+    region: "",
+    destinationCategoryIds: ["bus-tours"],
+  });
+
+  assert.deepEqual(validation, {
+    ok: false,
+    errors: { region: "Select a region in Where to Go" },
+  });
+});
+
+test("keeps readable legacy tours that have a stored region but no Where to Go assignment", () => {
+  const record = mapTravelToursToRecords()[0];
+  const parsed = parseTourEditorRecord({
+    ...record,
+    region: "Africa",
+    destinationCategoryIds: [],
+  });
+
+  assert.equal(parsed?.region, "Africa");
+  assert.deepEqual(parsed?.destinationCategoryIds, []);
 });
 
 test("parses complete saved records and ignores malformed storage", () => {

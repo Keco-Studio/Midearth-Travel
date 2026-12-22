@@ -141,7 +141,7 @@ test("tour editor marks the Chinese title as a Chinese text input", () => {
   );
 });
 
-test("tour management omits the legacy Tour Type controls", () => {
+test("tour library restores a fixed Type selector without duplicating it in details", () => {
   assert.match(
     editorSource,
     /name="slug" label="Slug \(URL identifier\)"[\s\S]{0,120}<Input readOnly \/>/,
@@ -149,7 +149,9 @@ test("tour management omits the legacy Tour Type controls", () => {
   assert.doesNotMatch(editorSource, /name="tourType"/);
   assert.doesNotMatch(editorSource, /name="localizedTourType"/);
   assert.doesNotMatch(editorSource, /TourTypeAutoComplete/);
-  assert.doesNotMatch(toursWorkspaceSource, /title: "Type"/);
+  assert.match(toursWorkspaceSource, /title: "Type"/);
+  assert.match(toursWorkspaceSource, /TOUR_CATEGORY_TYPE_OPTIONS/);
+  assert.match(toursWorkspaceSource, /applyTourCategoryType/);
   assert.doesNotMatch(toursWorkspaceSource, /TourTypeAutoComplete/);
 });
 

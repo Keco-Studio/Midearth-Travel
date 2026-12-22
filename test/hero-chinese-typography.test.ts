@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import postcss, { type Rule } from "postcss";
-import { splitHeroTitle } from "../src/lib/hero-title.ts";
+import { midEarthTheme } from "../src/theme/mid-earth-theme.ts";
 
 const css = readFileSync(
   new URL("../src/components/hero.module.css", import.meta.url),
@@ -12,6 +12,20 @@ const globalCss = readFileSync(
   new URL("../src/app/globals.css", import.meta.url),
   "utf8",
 );
+const layoutSource = readFileSync(
+  new URL("../src/app/layout.tsx", import.meta.url),
+  "utf8",
+);
+const heroSource = readFileSync(
+  new URL("../src/components/hero.tsx", import.meta.url),
+  "utf8",
+);
+const scopedSiteStyles = [
+  "../src/components/about-section.module.css",
+  "../src/components/testimonials-section.module.css",
+  "../src/components/services/service-page.module.css",
+  "../src/components/listing/listing.module.css",
+].map((path) => readFileSync(new URL(path, import.meta.url), "utf8"));
 const root = postcss.parse(css);
 
 function declarationsFor(selector: string): Map<string, string> {
@@ -28,48 +42,88 @@ function declarationsFor(selector: string): Map<string, string> {
   );
 }
 
-test("uses the bundled YunFeng JingLong XingShu only for the Chinese brand name", () => {
-  const baseTitle = declarationsFor(".titleMain");
-  const brandName = declarationsFor(".titleMainChineseBrand");
-  const subtitle = declarationsFor(".subtitle:lang(zh)");
+test("uses bundled Source Han Serif weights for the hero title and subtitle", () => {
+  const title = declarationsFor(".titleMain");
+  const subtitle = declarationsFor(".subtitle");
 
-  assert.match(baseTitle.get("font-size") ?? "", /--hero-title-mobile/);
-  assert.match(baseTitle.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.doesNotMatch(baseTitle.get("font-family") ?? "", /YunFeng JingLong XingShu/);
-  assert.match(brandName.get("font-size") ?? "", /--hero-title-mobile/);
-  assert.match(brandName.get("font-size") ?? "", /--hero-title-desktop/);
-  assert.match(brandName.get("font-family") ?? "", /YunFeng JingLong XingShu/);
-  assert.equal(brandName.get("font-weight"), "400");
-  assert.match(brandName.get("letter-spacing") ?? "", /^0\.0[6-9]em$/);
+  assert.match(title.get("font-size") ?? "", /--hero-title-mobile/);
+  assert.match(title.get("font-size") ?? "", /--hero-title-desktop/);
+  assert.match(title.get("font-family") ?? "", /--font-source-han-serif/);
+  assert.equal(title.get("font-weight"), "700");
 
-  assert.match(subtitle.get("font-family") ?? "", /ZCOOL XiaoWei/);
+  assert.match(subtitle.get("font-family") ?? "", /--font-source-han-serif/);
   assert.equal(subtitle.get("font-weight"), "400");
-  assert.match(subtitle.get("letter-spacing") ?? "", /^0\.0[4-8]em$/);
 
-  assert.match(globalCss, /font-family:\s*"YunFeng JingLong XingShu"/);
-  assert.match(globalCss, /url\("\/fonts\/yun-feng-jing-long-xing-shu\.ttf"\)/);
-  assert.doesNotMatch(globalCss, /HongLei XingShu/);
-  assert.doesNotMatch(css, /HongLei XingShu/);
-  assert.doesNotMatch(globalCss, /SanJi XingKai/);
-  assert.doesNotMatch(css, /SanJi XingKai/);
-  assert.doesNotMatch(globalCss, /YanShi XiaXingKai/);
-  assert.doesNotMatch(css, /YanShi XiaXingKai/);
-  assert.doesNotMatch(globalCss, /STXingkai/);
-  assert.doesNotMatch(css, /STXingkai/);
+  assert.doesNotMatch(css, /YunFeng JingLong XingShu|ZCOOL XiaoWei|"Inter"/);
+  assert.doesNotMatch(css, /titleMainChineseBrand/);
+  assert.match(
+    layoutSource,
+    /path: "\.\/fonts\/source-han-serif-cn-regular\.woff2",\s+weight: "400"/,
+  );
+  assert.match(
+    layoutSource,
+    /path: "\.\/fonts\/source-han-serif-cn-bold\.woff2",\s+weight: "700"/,
+  );
+  assert.match(layoutSource, /adjustFontFallback: "Times New Roman"/);
+  assert.match(
+    heroSource,
+    /<span className=\{styles\.titleMain\}>\{titleMain\}<\/span>/,
+  );
+  assert.doesNotMatch(heroSource, /splitHeroTitle|titleMainChineseBrand/);
   assert.equal(
     existsSync(
-      new URL("../public/fonts/yun-feng-jing-long-xing-shu.ttf", import.meta.url),
+      new URL("../src/app/fonts/source-han-serif-cn-regular.woff2", import.meta.url),
+    ),
+    true,
+  );
+  assert.equal(
+    existsSync(
+      new URL("../src/app/fonts/source-han-serif-cn-bold.woff2", import.meta.url),
     ),
     true,
   );
 });
 
-test("marks only 中环旅游 when the hero title mixes Chinese and English", () => {
-  assert.deepEqual(splitHeroTitle("中环旅游 Midearth Travel"), [
-    { text: "中环旅游", useChineseBrandFont: true },
-    { text: " Midearth Travel", useChineseBrandFont: false },
-  ]);
-  assert.deepEqual(splitHeroTitle("Midearth Travel"), [
-    { text: "Midearth Travel", useChineseBrandFont: false },
-  ]);
+test("uses the bundled Source Han Sans Regular as the site-wide sans font", () => {
+  assert.match(globalCss, /--font-sans:\s*var\(--font-source-han-sans\)/);
+  assert.match(
+    layoutSource,
+    /src: "\.\/fonts\/source-han-sans-sc-regular\.woff2"[\s\S]*?weight: "400"[\s\S]*?variable: "--font-source-han-sans"/,
+  );
+  assert.doesNotMatch(layoutSource, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.match(
+    String(midEarthTheme.token?.fontFamily),
+    /var\(--font-source-han-sans\)/,
+  );
+  for (const scopedCss of scopedSiteStyles) {
+    assert.doesNotMatch(scopedCss, /font-family:\s*"Inter"/);
+    assert.match(scopedCss, /font-family:\s*var\(--font-sans\)/);
+  }
+  assert.equal(
+    existsSync(
+      new URL("../src/app/fonts/source-han-sans-sc-regular.woff2", import.meta.url),
+    ),
+    true,
+  );
+  assert.equal(
+    existsSync(new URL("../src/app/fonts/OFL.txt", import.meta.url)),
+    true,
+  );
+});
+
+test("keeps the bundled web-font payload below the raw OTF size", () => {
+  const fontFiles = [
+    "../src/app/fonts/source-han-sans-sc-regular.woff2",
+    "../src/app/fonts/source-han-serif-cn-regular.woff2",
+    "../src/app/fonts/source-han-serif-cn-bold.woff2",
+  ];
+  for (const path of fontFiles) {
+    assert.equal(existsSync(new URL(path, import.meta.url)), true);
+  }
+  const totalBytes = fontFiles.reduce(
+    (total, path) => total + statSync(new URL(path, import.meta.url)).size,
+    0,
+  );
+
+  assert.ok(totalBytes < 6_000_000, `font payload is ${totalBytes} bytes`);
 });

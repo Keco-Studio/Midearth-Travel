@@ -19,7 +19,6 @@ import { useLang } from "@/context/lang-context";
 import { resolvePublicHeroSlides } from "@/lib/hero-carousel";
 import { getLocalizedContent } from "@/lib/localized-content";
 import { getContactQuoteHref } from "@/lib/contact-prefill";
-import { splitHeroTitle } from "@/lib/hero-title";
 import {
   getHeroBroadcastContent,
   getHeroFeatureCards,
@@ -89,17 +88,7 @@ export function Hero({
       <div className={styles.inner}>
         <div className={styles.headline}>
           <h1 className={styles.title}>
-            <span className={styles.titleMain}>
-              {splitHeroTitle(titleMain).map((segment, index) =>
-                segment.useChineseBrandFont ? (
-                  <span className={styles.titleMainChineseBrand} key={index}>
-                    {segment.text}
-                  </span>
-                ) : (
-                  segment.text
-                ),
-              )}
-            </span>
+            <span className={styles.titleMain}>{titleMain}</span>
           </h1>
 
           <p className={styles.subtitle}>{subtitle}</p>

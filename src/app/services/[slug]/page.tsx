@@ -45,7 +45,7 @@ export default async function ServicePage({
           "",
         )}
       />
-      <Footer />
+      <Footer services={services} />
     </>
   );
 }

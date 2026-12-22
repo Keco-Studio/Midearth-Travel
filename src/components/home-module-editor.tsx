@@ -25,7 +25,6 @@ import { useCallback, useMemo, useState } from "react";
 import { AssetPreview } from "@/components/asset-preview";
 import { DestinationCategoryEditor } from "@/components/destination-category-editor";
 import { ExploreByMonthEditor } from "@/components/explore-by-month-editor";
-import { FooterLinksEditor } from "@/components/footer-links-editor";
 import { HeroSlidesEditor } from "@/components/hero-slides-editor";
 import { HotSalesEditor } from "@/components/hot-sales-editor";
 import { TopPicksEditor } from "@/components/top-picks-editor";
@@ -208,7 +207,9 @@ export function HomeModuleEditor({
         />
       ) : null}
       {module.id === "footer" ? (
-        <FooterLinksEditor content={module.data} onChange={onChange} />
+        <Typography.Paragraph type="secondary">
+          Footer service links follow the names and order configured in Services.
+        </Typography.Paragraph>
       ) : null}
     </>
   );

@@ -646,7 +646,7 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
   createModule(
     "footer",
     10,
-    "Manage footer brand copy, phone labels, and service links. Tour links follow the configured destination categories; tel/mailto come from Global Settings.",
+    "Manage footer brand copy and phone labels. Tour links follow destination categories, service links follow Services, and contact details come from Global Settings.",
     "published",
     [
       { key: "brandTitle", label: "Brand title", type: "text", required: true, maxLength: 40 },
@@ -656,7 +656,7 @@ export const homeModuleSeeds: HomeModuleRecord[] = [
         key: FOOTER_SERVICE_LINKS_KEY,
         label: "Service links",
         type: "textarea",
-        helper: "Managed through the Footer service links editor below.",
+        helper: "Legacy data only. Public service links follow Services.",
       },
       {
         key: "primaryPhoneLabel",

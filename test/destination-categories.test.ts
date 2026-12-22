@@ -6,7 +6,12 @@ import {
   mergeDestinationCategoryRows,
   type DestinationCategoryRow,
 } from "../src/lib/destination-categories.ts";
-import { applyDestinationCategoryAssignments } from "../src/lib/tour-destination-categories.ts";
+import {
+  applyDestinationCategoryAssignments,
+  applyTourCategoryType,
+  getTourCategoryType,
+  TOUR_CATEGORY_TYPE_OPTIONS,
+} from "../src/lib/tour-destination-categories.ts";
 import { mapTravelToursToRecords } from "../src/lib/travel-data-mapper.ts";
 import { getDestinationCategoryTitle } from "../src/lib/destination-category-title.ts";
 import {
@@ -46,13 +51,22 @@ test("ignores unknown rows instead of creating unsupported layout slots", () => 
   assert.equal(categories.some((category) => category.id === "unknown"), false);
 });
 
-test("derives the internal compatibility type from Where to Go assignments", () => {
+test("uses only the four fixed tour category types", () => {
+  assert.deepEqual(TOUR_CATEGORY_TYPE_OPTIONS, [
+    "Bus Tour",
+    "Vacation Package",
+    "Caribbean",
+    "Region",
+  ]);
+});
+
+test("derives the fixed tour category type from Where to Go assignments", () => {
   const record = mapTravelToursToRecords()[0];
   const cases = [
     { ids: ["north-america", "bus-tours"], expected: "Bus Tour" },
-    { ids: ["asia", "vacation-packages"], expected: "Group Tour" },
-    { ids: ["sun-destinations", "vacation-packages"], expected: "Sun Destinations" },
-    { ids: ["europe"], expected: "" },
+    { ids: ["asia", "vacation-packages"], expected: "Vacation Package" },
+    { ids: ["sun-destinations"], expected: "Caribbean" },
+    { ids: ["europe"], expected: "Region" },
   ];
 
   for (const { ids, expected } of cases) {
@@ -66,7 +80,110 @@ test("derives the internal compatibility type from Where to Go assignments", () 
     );
 
     assert.equal(updated.tourType, expected, ids.join(" + "));
+    assert.equal(getTourCategoryType(updated, destinationCategorySeeds), expected);
   }
+});
+
+test("Bus Tour keeps the region selected in tour details and joins Bus Tours", () => {
+  const record = mapTravelToursToRecords()[0];
+  const updated = applyTourCategoryType(
+    {
+      ...record,
+      tourType: "Region",
+      destinationCategoryIds: ["asia", "vacation-packages"],
+    },
+    "Bus Tour",
+    destinationCategorySeeds,
+  );
+
+  assert.deepEqual(updated.destinationCategoryIds, ["asia", "bus-tours"]);
+  assert.equal(updated.region, "Asia");
+  assert.equal(updated.tourType, "Bus Tour");
+  assert.equal(updated.busTourPackage, true);
+  assert.equal(updated.vacationPackage, false);
+
+  assert.throws(
+    () => applyTourCategoryType(
+      { ...record, destinationCategoryIds: ["bus-tours"] },
+      "Bus Tour",
+      destinationCategorySeeds,
+    ),
+    /Select a region in tour details first/,
+  );
+});
+
+test("Vacation Package keeps the region selected in tour details and joins Vacation Packages", () => {
+  const record = mapTravelToursToRecords()[0];
+  const updated = applyTourCategoryType(
+    {
+      ...record,
+      tourType: "Bus Tour",
+      destinationCategoryIds: ["asia", "bus-tours"],
+    },
+    "Vacation Package",
+    destinationCategorySeeds,
+  );
+
+  assert.deepEqual(updated.destinationCategoryIds, ["asia", "vacation-packages"]);
+  assert.equal(updated.region, "Asia");
+  assert.equal(updated.tourType, "Vacation Package");
+  assert.equal(updated.busTourPackage, false);
+  assert.equal(updated.vacationPackage, true);
+
+  assert.throws(
+    () => applyTourCategoryType(
+      { ...record, destinationCategoryIds: ["vacation-packages"] },
+      "Vacation Package",
+      destinationCategorySeeds,
+    ),
+    /Select a region in tour details first/,
+  );
+});
+
+test("Caribbean selects its Where to Go region without retaining another region", () => {
+  const record = mapTravelToursToRecords()[0];
+  const updated = applyTourCategoryType(
+    {
+      ...record,
+      tourType: "Bus Tour",
+      destinationCategoryIds: ["north-america", "bus-tours", "vacation-packages"],
+    },
+    "Caribbean",
+    destinationCategorySeeds,
+  );
+
+  assert.deepEqual(updated.destinationCategoryIds, ["sun-destinations"]);
+  assert.equal(updated.region, "Sun Destinations");
+  assert.equal(updated.tourType, "Caribbean");
+  assert.equal(updated.busTourPackage, false);
+  assert.equal(updated.vacationPackage, false);
+});
+
+test("Region removes special types and requires a region from tour details", () => {
+  const record = mapTravelToursToRecords()[0];
+  const updated = applyTourCategoryType(
+    {
+      ...record,
+      destinationCategoryIds: ["europe", "bus-tours", "vacation-packages"],
+    },
+    "Region",
+    destinationCategorySeeds,
+  );
+
+  assert.deepEqual(updated.destinationCategoryIds, ["europe"]);
+  assert.equal(updated.region, "Europe");
+  assert.equal(updated.tourType, "Region");
+  assert.equal(updated.busTourPackage, false);
+  assert.equal(updated.vacationPackage, false);
+
+  assert.throws(
+    () => applyTourCategoryType(
+      { ...record, destinationCategoryIds: ["bus-tours"] },
+      "Region",
+      destinationCategorySeeds,
+    ),
+    /Select a region in tour details first/,
+  );
 });
 
 test("selects the configured category title for the active public language", () => {

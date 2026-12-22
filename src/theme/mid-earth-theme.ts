@@ -18,7 +18,7 @@ export const midEarthTheme: ThemeConfig = {
     borderRadius: 10,
     borderRadiusSM: 6,
     borderRadiusLG: 14,
-    fontFamily: `Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`,
+    fontFamily: `var(--font-source-han-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`,
     fontSize: 14,
     wireframe: false,
   },

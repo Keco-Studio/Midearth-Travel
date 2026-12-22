@@ -186,7 +186,7 @@
 
 .title {
   margin: 0 0 0.65rem;
-  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  font-family: var(--font-source-han-serif), serif;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -194,46 +194,32 @@
 
 .titleMain {
   display: block;
+  font-family: var(--font-source-han-serif), serif;
   font-size: clamp(
     var(--hero-title-mobile, 36px),
     5vw,
     var(--hero-title-desktop, 60px)
   );
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.025em;
   color: #000;
 }
 
-.titleMainChineseBrand {
-  display: inline-block;
-  font-family: "YunFeng JingLong XingShu", "ZCOOL XiaoWei", serif;
-  font-size: clamp(
-    var(--hero-title-mobile, 38px),
-    5.3vw,
-    var(--hero-title-desktop, 64px)
-  );
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: 0.08em;
-}
-
 .subtitle {
   margin: 0 0 1.15rem;
-  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  font-family: var(--font-source-han-serif), serif;
   font-size: clamp(
     var(--hero-subtitle-mobile, 18px),
     2.2vw,
     var(--hero-subtitle-desktop, 26px)
   );
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.2;
   color: #000;
   text-wrap: balance;
 }
 
 .subtitle:lang(zh) {
-  font-family: "ZCOOL XiaoWei", serif;
-  font-weight: 400;
   line-height: 1.3;
   letter-spacing: 0.06em;
 }
@@ -246,7 +232,7 @@
   width: 100%;
   max-width: 640px;
   margin: 0 auto;
-  font-family: var(--font-sans, "Inter", system-ui, sans-serif);
+  font-family: var(--font-sans, system-ui, sans-serif);
 }
 
 .broadcastLabel {

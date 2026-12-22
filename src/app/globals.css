@@ -1,38 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "YunFeng JingLong XingShu";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/yun-feng-jing-long-xing-shu.ttf") format("truetype");
-}
-
-/* Chinese heading font — same as midearth.web.app */
-@font-face {
-  font-family: "ZCOOL XiaoWei";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/zcool-xiaowei-400.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "ZCOOL XiaoWei";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/zcool-xiaowei-a.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "ZCOOL XiaoWei";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/zcool-xiaowei-b.woff2") format("woff2");
-}
-
 :root {
   --background: oklch(100% 0 0);
   --foreground: oklch(14.5% 0 0);
@@ -71,7 +38,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-source-han-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -95,7 +62,7 @@ body {
 }
 
 .font-zh {
-  font-family: "ZCOOL XiaoWei", "ZCOOL XiaoWei Fallback", serif;
+  font-family: var(--font-sans);
 }
 
 /* Browse / category grid — from travel-agent */

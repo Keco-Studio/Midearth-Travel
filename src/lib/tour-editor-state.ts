@@ -1,5 +1,8 @@
 import type { TourRecord } from "../types/cms.ts";
-import { resolveTourDestinationCategoryIds } from "./tour-destination-categories.ts";
+import {
+  hasTourRegionAssignment,
+  resolveTourDestinationCategoryIds,
+} from "./tour-destination-categories.ts";
 import { normalizeRichText } from "./rich-text-content.ts";
 import { isExploreMonthKey } from "./explore-by-month.ts";
 import { normalizeTourAddOns } from "./tour-add-ons.ts";
@@ -78,6 +81,17 @@ const booleanFields = [
 const emptyStorage = (): TourEditorStorage => ({ version: 1, records: [] });
 
 export function validateTourEditorRecord(record: TourRecord): TourEditorValidation {
+  return validateTourRecord(record, true);
+}
+
+export function validateStoredTourRecord(record: TourRecord): TourEditorValidation {
+  return validateTourRecord(record, false);
+}
+
+function validateTourRecord(
+  record: TourRecord,
+  requireWhereToGoRegion: boolean,
+): TourEditorValidation {
   const departureScheduleError =
     record.departureSchedule === undefined
       ? null
@@ -88,8 +102,11 @@ export function validateTourEditorRecord(record: TourRecord): TourEditorValidati
 
   if (!value.title) errors.title = "Enter an English title";
   if (!value.slug) errors.slug = "Enter a slug";
-  if (!value.region && value.destinationCategoryIds.length === 0) {
-    errors.region = "Select at least one Where to Go category";
+  if (
+    !hasTourRegionAssignment(value) &&
+    (requireWhereToGoRegion || !value.region)
+  ) {
+    errors.region = "Select a region in Where to Go";
   }
   if (!value.duration) errors.duration = "Enter an English duration";
   if (departureScheduleError) errors.departureSchedule = departureScheduleError;
@@ -100,7 +117,7 @@ export function validateTourEditorRecord(record: TourRecord): TourEditorValidati
 
 export function parseTourEditorRecord(value: unknown): TourRecord | null {
   if (!isTourRecord(value)) return null;
-  const validation = validateTourEditorRecord(value);
+  const validation = validateStoredTourRecord(value);
   return validation.ok ? validation.value : null;
 }
 

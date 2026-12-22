@@ -5,6 +5,7 @@ import { useSiteSettings } from "@/context/site-settings-context";
 import {
   getCategoryFooterLinks,
   getPublishedFooterLinks,
+  type ServiceFooterSource,
 } from "@/lib/footer-links";
 import type { ContentData } from "@/lib/content-values";
 import type { DestinationCategory } from "@/lib/destination-categories";
@@ -14,9 +15,11 @@ import { getLocalizedContent, getLocalizedStaticText } from "@/lib/localized-con
 export function FooterContent({
   categories,
   content,
+  services,
 }: {
   categories: DestinationCategory[];
   content?: ContentData;
+  services: ServiceFooterSource[];
 }) {
   const settings = useSiteSettings();
   const { lang } = useLang();
@@ -37,7 +40,7 @@ export function FooterContent({
     "© 2026 Midearth Travel Inc. All rights reserved.",
   );
   const tourLinks = getCategoryFooterLinks(categories, lang);
-  const serviceLinks = getPublishedFooterLinks(resolved, lang).serviceLinks;
+  const serviceLinks = getPublishedFooterLinks(resolved, lang, services).serviceLinks;
 
   return (
     <footer id="contact" className="border-t border-white/10 bg-[#1A1A17] text-[#f5efe3]">

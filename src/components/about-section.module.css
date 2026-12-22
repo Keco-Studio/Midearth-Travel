@@ -4,11 +4,10 @@
   --about-amber: #e8a838;
   --about-container: 1240px;
   --about-pad-section: clamp(64px, 9vw, 128px);
-  --about-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   padding: var(--about-pad-section) 0;
   background: var(--about-bg-dark);
   color: var(--about-text);
-  font-family: var(--about-font-sans);
+  font-family: var(--font-sans);
 }
 
 .container {
