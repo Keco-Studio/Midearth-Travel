@@ -4,11 +4,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 type SyncedHorizontalScrollerProps = {
   children: ReactNode;
+  onOverflowChange?: (hasOverflow: boolean) => void;
   targetSelector?: string;
 };
 
 export function SyncedHorizontalScroller({
   children,
+  onOverflowChange,
   targetSelector = ".ant-table-content, .ant-table-body",
 }: SyncedHorizontalScrollerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -24,6 +26,15 @@ export function SyncedHorizontalScroller({
     if (!root || !scrollbarShell || !topScroller || !spacer) return;
 
     let tableScroller: HTMLElement | null = null;
+    let lastHasOverflow: boolean | null = null;
+
+    function updateOverflow(hasOverflow: boolean) {
+      scrollbarShell!.hidden = !hasOverflow;
+      if (lastHasOverflow === hasOverflow) return;
+
+      lastHasOverflow = hasOverflow;
+      onOverflowChange?.(hasOverflow);
+    }
 
     function connectTableScroller() {
       const nextScroller = root?.querySelector<HTMLElement>(targetSelector) ?? null;
@@ -49,12 +60,13 @@ export function SyncedHorizontalScroller({
     function measure() {
       connectTableScroller();
       if (!tableScroller) {
-        scrollbarShell!.hidden = true;
+        updateOverflow(false);
         return;
       }
 
       spacer!.style.width = `${tableScroller.scrollWidth}px`;
-      scrollbarShell!.hidden = tableScroller.scrollWidth <= tableScroller.clientWidth + 1;
+      const hasOverflow = tableScroller.scrollWidth > tableScroller.clientWidth + 1;
+      updateOverflow(hasOverflow);
       syncFromTable();
     }
 
@@ -74,7 +86,7 @@ export function SyncedHorizontalScroller({
       resizeObserver.disconnect();
       mutationObserver.disconnect();
     };
-  }, [targetSelector]);
+  }, [onOverflowChange, targetSelector]);
 
   return (
     <div className="cms-synced-horizontal-scroll" ref={rootRef}>

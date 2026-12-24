@@ -130,6 +130,23 @@ test("parseItineraryFromRichText separates an inline Chinese narrative from its 
   ]);
 });
 
+test("parseItineraryFromRichText keeps an arrival verb in a structurally separated Chinese title", () => {
+  const descriptions = [
+    "<p><strong>第2天：抵达上海</strong></p><p>抵达上海后，由当地导游于机场迎接，随后乘车前往酒店办理入住。</p>",
+    "<p><strong>第2天：抵达上海</strong><br />抵达上海后，由当地导游于机场迎接，随后乘车前往酒店办理入住。</p>",
+  ];
+
+  for (const description of descriptions) {
+    assert.deepEqual(parseItineraryFromRichText(description), [
+      {
+        day: 2,
+        title: "抵达上海",
+        description: "抵达上海后，由当地导游于机场迎接，随后乘车前往酒店办理入住。",
+      },
+    ]);
+  }
+});
+
 test("parseItineraryFromRichText accepts common Chinese day heading separators", () => {
   const separators = ["：", ":", "｜", "|", "—", "–", "-", "、", ".", "．"];
 

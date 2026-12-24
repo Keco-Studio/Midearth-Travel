@@ -1,5 +1,11 @@
 import { validateFieldDefinition } from "./content-rules.ts";
-import type { ContentValue, FieldDefinition, HomeModuleRecord } from "../types/cms.ts";
+import { homeModuleSeeds } from "../data/cms-seed.ts";
+import type {
+  ContentValue,
+  FieldDefinition,
+  HomeModuleId,
+  HomeModuleRecord,
+} from "../types/cms.ts";
 
 export type FieldViewModel = {
   definition: FieldDefinition;
@@ -8,6 +14,28 @@ export type FieldViewModel = {
 };
 
 export type ModuleValidationResult = Record<string, string[]>;
+
+export type ImageFieldAction =
+  | { kind: "reset"; value: string }
+  | { kind: "remove"; value: "" };
+
+export function getImageFieldAction(
+  moduleId: HomeModuleId,
+  definition: FieldDefinition,
+): ImageFieldAction {
+  if (definition.allowEmpty) {
+    return { kind: "remove", value: "" };
+  }
+
+  const seedValue = homeModuleSeeds.find((module) => module.id === moduleId)?.data[
+    definition.key
+  ];
+
+  return {
+    kind: "reset",
+    value: typeof seedValue === "string" ? seedValue : "",
+  };
+}
 
 export function getHomeModuleEditorKey(module: HomeModuleRecord): string {
   return `${module.id}:${module.updatedAt}:${module.draftVersion ?? "published"}`;

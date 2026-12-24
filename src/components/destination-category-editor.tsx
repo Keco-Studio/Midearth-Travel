@@ -3,18 +3,14 @@
 import { UploadOutlined } from "@ant-design/icons";
 import { App, Button, Input, Space, Table, Typography, Upload } from "antd";
 import { useState } from "react";
-import { BusToursContentEditor } from "@/components/bus-tours-content-editor";
-import { getBusToursContent } from "@/lib/bus-tours-content";
 import type { DestinationCategory } from "@/lib/destination-categories";
 import { validateInlineImageFile } from "@/lib/inline-image-upload";
-import type { TourRecord } from "@/types/cms";
 
 type DestinationCategoryEditorProps = {
   categories: DestinationCategory[];
   onChange: (categories: DestinationCategory[]) => void;
   onDirtyChange: (dirty: boolean) => void;
   onImageUpload: (categoryId: string, file: File) => Promise<string>;
-  tours: TourRecord[];
 };
 
 type EditableKey = "titleEn" | "titleZh" | "summary" | "summaryZh" | "image";
@@ -24,13 +20,11 @@ export function DestinationCategoryEditor({
   onChange,
   onDirtyChange,
   onImageUpload,
-  tours,
 }: DestinationCategoryEditorProps) {
   const { message } = App.useApp();
   const [uploadingCategories, setUploadingCategories] = useState<Record<string, boolean>>(
     {},
   );
-  const busTours = categories.find((category) => category.id === "bus-tours");
 
   function updateField(id: string, key: EditableKey, value: string) {
     onDirtyChange(true);
@@ -167,20 +161,6 @@ export function DestinationCategoryEditor({
           },
         ]}
       />
-      {busTours ? (
-        <BusToursContentEditor
-          content={getBusToursContent(busTours.busContent)}
-          tours={tours}
-          onDirtyChange={onDirtyChange}
-          onChange={(busContent) =>
-            onChange(
-              categories.map((category) =>
-                category.id === "bus-tours" ? { ...category, busContent } : category,
-              ),
-            )
-          }
-        />
-      ) : null}
     </section>
   );
 }

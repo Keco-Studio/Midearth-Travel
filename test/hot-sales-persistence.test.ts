@@ -10,6 +10,14 @@ const homeRoute = readFileSync(
   new URL("../src/app/api/admin/home-modules/[id]/route.ts", import.meta.url),
   "utf8",
 );
+const homeModulesRoute = readFileSync(
+  new URL("../src/app/api/admin/home-modules/route.ts", import.meta.url),
+  "utf8",
+);
+const homeEditor = readFileSync(
+  new URL("../src/components/home-module-editor.tsx", import.meta.url),
+  "utf8",
+);
 const tourRoute = readFileSync(
   new URL("../src/app/api/admin/tours/[slug]/route.ts", import.meta.url),
   "utf8",
@@ -39,6 +47,18 @@ test("Homepage Hot Sales saves and publishes with optimistic revision checks", (
   assert.match(homeRoute, /expectedUpdatedAt/);
   assert.match(homeRoute, /HotSalesConflictError/);
   assert.match(homeRoute, /HotSalesConflictError[\s\S]{0,180}\? 409/);
+});
+
+test("a Hot Sales conflict offers an explicit latest-data recovery without retrying", () => {
+  assert.match(adminShell, /error instanceof AdminApiError/);
+  assert.match(adminShell, /error\.status === 409/);
+  assert.match(adminShell, /replaceHomeModule\(current, latestHotSales\)/);
+  assert.match(adminShell, /cache:\s*"no-store"/);
+  assert.match(homeEditor, /Load latest data/);
+  assert.match(adminShell, /unsaved Hot Sales edits will be discarded/i);
+  assert.doesNotMatch(adminShell, /status === 409[\s\S]{0,300}handleSaveDraft\(/);
+  assert.match(homeModulesRoute, /loadAdminTours/);
+  assert.match(homeModulesRoute, /Response\.json\(\{ modules, tours \}\)/);
 });
 
 test("Hot Sales linked writes use one database transaction RPC", () => {

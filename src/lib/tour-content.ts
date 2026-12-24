@@ -27,6 +27,8 @@ const emptyFareFields: TourRecord["fares"] = {
 
 const emptyEssentialFields: TourRecord["essentials"] = {
   departureTime: "",
+  departureDateText: "",
+  localizedDepartureDateText: "",
   meetingPlace: "",
   localizedMeetingPlace: "",
   hotels: "",
@@ -228,6 +230,15 @@ export function mapTourRecordToPublicTour(record: TourRecord): Tour {
       localizedItinerary.length > 0 ? localizedItinerary : undefined,
     essentials: {
       departureTime: record.essentials.departureTime,
+      ...(record.essentials.departureDateText?.trim()
+        ? { departureDateText: record.essentials.departureDateText.trim() }
+        : {}),
+      ...(record.essentials.localizedDepartureDateText?.trim()
+        ? {
+            localizedDepartureDateText:
+              record.essentials.localizedDepartureDateText.trim(),
+          }
+        : {}),
       meetingPlace: record.essentials.meetingPlace,
       ...(record.essentials.localizedMeetingPlace.trim()
         ? { localizedMeetingPlace: record.essentials.localizedMeetingPlace.trim() }

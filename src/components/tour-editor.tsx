@@ -461,6 +461,24 @@ export function TourEditor({
               </Form.Item>
             </Col>
             <Col xs={24} lg={12}>
+              <Form.Item
+                name={["essentials", "departureDateText"]}
+                label="Departure dates (English)"
+                extra='Leave blank to show "Contact for dates".'
+              >
+                <Input.TextArea rows={3} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} lg={12}>
+              <Form.Item
+                name={["essentials", "localizedDepartureDateText"]}
+                label="Departure dates (Chinese)"
+                extra='留空则显示“联系我们了解日期”。'
+              >
+                <Input.TextArea rows={3} lang="zh-CN" className="font-zh" />
+              </Form.Item>
+            </Col>
+            <Col xs={24} lg={12}>
               <Form.Item name={["essentials", "departureTime"]} label="Departure time">
                 <Input />
               </Form.Item>

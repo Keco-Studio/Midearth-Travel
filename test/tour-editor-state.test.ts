@@ -26,6 +26,8 @@ test("validates and trims editable tour fields", () => {
     included: "  Coach transport\nHotels  ",
     essentials: {
       ...record.essentials,
+      departureDateText: "  January 2027 – March 2028, departing daily  ",
+      localizedDepartureDateText: "  2027年1月至2028年3月，天天出发  ",
       meetingPlace: "  670 Bronson Ave  ",
     },
     fares: { ...record.fares, child: "  $100  " },
@@ -41,12 +43,50 @@ test("validates and trims editable tour fields", () => {
     assert.equal(validation.value.departureCity, "Ottawa");
     assert.equal(validation.value.admissions, "Subject to arrangements.");
     assert.equal(validation.value.included, "Coach transport\nHotels");
+    assert.equal(
+      validation.value.essentials.departureDateText,
+      "January 2027 – March 2028, departing daily",
+    );
+    assert.equal(
+      validation.value.essentials.localizedDepartureDateText,
+      "2027年1月至2028年3月，天天出发",
+    );
     assert.equal(validation.value.essentials.meetingPlace, "670 Bronson Ave");
     assert.equal(validation.value.fares.child, "$100");
     assert.equal(validation.value.salePrice, "$89");
     assert.equal(validation.value.hotSaleDescription, "Last minute departure");
     assert.equal(validation.value.localizedHotSaleDescription, "即将成团");
   }
+});
+
+test("keeps legacy essentials compatible when departure date text is absent", () => {
+  const record = mapTravelToursToRecords()[0];
+  const essentials = { ...record.essentials } as typeof record.essentials & {
+    departureDateText?: string;
+    localizedDepartureDateText?: string;
+  };
+  delete essentials.departureDateText;
+  delete essentials.localizedDepartureDateText;
+
+  const parsed = parseTourEditorRecord({ ...record, essentials });
+
+  assert.ok(parsed);
+  assert.equal(parsed.essentials.departureDateText, "");
+  assert.equal(parsed.essentials.localizedDepartureDateText, "");
+});
+
+test("rejects non-text departure date content in stored essentials", () => {
+  const record = mapTravelToursToRecords()[0];
+
+  const parsed = parseTourEditorRecord({
+    ...record,
+    essentials: {
+      ...record.essentials,
+      departureDateText: 2027,
+    },
+  });
+
+  assert.equal(parsed, null);
 });
 
 test("normalizes structured admission prices and keeps legacy records compatible", () => {

@@ -43,6 +43,8 @@ test("maps source tour content into editable CMS fields", () => {
   assert.equal(record.notIncluded, defaultTourNotIncluded.join("\n"));
   assert.deepEqual(record.essentials, {
     departureTime: source.essentials?.departureTime ?? "",
+    departureDateText: "",
+    localizedDepartureDateText: "",
     meetingPlace: source.essentials?.meetingPlace ?? "",
     localizedMeetingPlace: "",
     hotels: source.essentials?.hotels ?? "",

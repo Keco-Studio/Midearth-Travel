@@ -192,6 +192,8 @@ function trimTourRecord(record: TourRecord): TourRecord {
   ) as TourRecord;
   const essentials = record.essentials ?? {
     departureTime: "",
+    departureDateText: "",
+    localizedDepartureDateText: "",
     meetingPlace: "",
     localizedMeetingPlace: "",
     hotels: "",
@@ -256,6 +258,8 @@ function trimTourRecord(record: TourRecord): TourRecord {
     localizedNotIncluded: safeTrim(record.localizedNotIncluded),
     essentials: {
       departureTime: safeTrim(essentials.departureTime),
+      departureDateText: safeTrim(essentials.departureDateText),
+      localizedDepartureDateText: safeTrim(essentials.localizedDepartureDateText),
       meetingPlace: safeTrim(essentials.meetingPlace),
       localizedMeetingPlace: safeTrim(essentials.localizedMeetingPlace),
       hotels: safeTrim(essentials.hotels),
@@ -338,7 +342,7 @@ function isEssentialFields(value: unknown): value is TourRecord["essentials"] {
     return false;
   }
 
-  return [
+  const requiredFields = [
     "departureTime",
     "meetingPlace",
     "localizedMeetingPlace",
@@ -346,7 +350,13 @@ function isEssentialFields(value: unknown): value is TourRecord["essentials"] {
     "localizedHotels",
     "escortedCoach",
     "localizedEscortedCoach",
-  ].every((field) => typeof value[field] === "string");
+  ];
+  const optionalFields = ["departureDateText", "localizedDepartureDateText"];
+
+  return requiredFields.every((field) => typeof value[field] === "string") &&
+    optionalFields.every(
+      (field) => value[field] === undefined || typeof value[field] === "string",
+    );
 }
 
 function isFareFields(value: unknown): value is TourRecord["fares"] {

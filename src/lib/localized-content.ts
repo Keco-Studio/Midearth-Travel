@@ -201,6 +201,15 @@ export function getLocalizedTourValue(
   return lang === "zh" && localized?.trim() ? localized.trim() : fallback;
 }
 
+export function getLocalizedDepartureDateText(
+  lang: Lang,
+  departureDateText?: string,
+  localizedDepartureDateText?: string,
+): string {
+  const selected = lang === "zh" ? localizedDepartureDateText : departureDateText;
+  return selected?.trim() || getLocalizedStaticText(lang, "contactForDates");
+}
+
 export function getLocalizedTourList(
   lang: Lang,
   localized: readonly string[] | undefined,

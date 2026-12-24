@@ -44,6 +44,8 @@ export function mapTravelToursToRecords(): TourRecord[] {
       localizedNotIncluded: "",
       essentials: {
         departureTime: tour.essentials?.departureTime ?? "",
+        departureDateText: "",
+        localizedDepartureDateText: "",
         meetingPlace: tour.essentials?.meetingPlace ?? "",
         localizedMeetingPlace: "",
         hotels: tour.essentials?.hotels ?? "",

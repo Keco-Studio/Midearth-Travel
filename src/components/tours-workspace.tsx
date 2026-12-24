@@ -28,6 +28,11 @@ import {
 } from "@/lib/destination-categories";
 import { createEmptyTourRecord } from "@/lib/create-empty-tour";
 import { scheduleScrollRestoration } from "@/lib/admin-scroll-restoration";
+import {
+  createTourListPagination,
+  getTourListStickyHeaderOffset,
+  updateTourListPagination,
+} from "@/lib/tour-list-pagination";
 import { replaceTourEditorRecord, validateTourEditorRecord } from "@/lib/tour-editor-state";
 import { getTourStatusCounts } from "@/lib/workspace-view-models";
 import { moveTourRecordToPosition } from "@/lib/tour-order";
@@ -64,6 +69,8 @@ export function ToursWorkspace({
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [savingTypeSlug, setSavingTypeSlug] = useState<string | null>(null);
+  const [listPagination, setListPagination] = useState(createTourListPagination);
+  const [hasHorizontalScrollbar, setHasHorizontalScrollbar] = useState(false);
   const listSaveRunnerRef = useRef(createTourListSaveRunner());
   const listScrollPositionRef = useRef<number | null>(null);
   const restoreListScrollRef = useRef(false);
@@ -132,6 +139,7 @@ export function ToursWorkspace({
   function openTourEditor(slug: string) {
     listScrollPositionRef.current = window.scrollY;
     restoreListScrollRef.current = false;
+    setHasHorizontalScrollbar(false);
     setEditingSlug(slug);
   }
 
@@ -381,7 +389,7 @@ export function ToursWorkspace({
 
       <Row gutter={[24, 24]}>
         <Col xs={24}>
-          <SyncedHorizontalScroller>
+          <SyncedHorizontalScroller onOverflowChange={setHasHorizontalScrollbar}>
             <ProTable<TourRecord>
               headerTitle={false}
               columns={columns}
@@ -390,13 +398,20 @@ export function ToursWorkspace({
               search={false}
               options={{ density: true, setting: true, reload: false }}
               pagination={{
-                defaultPageSize: 20,
+                current: listPagination.current,
+                pageSize: listPagination.pageSize,
                 pageSizeOptions: [10, 20, 50],
                 showSizeChanger: true,
                 showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
+                onChange: (page, pageSize) =>
+                  setListPagination(updateTourListPagination(page, pageSize)),
               }}
               scroll={{ x: 1080 }}
-              sticky={{ offsetHeader: 92 }}
+              sticky={{
+                offsetHeader: getTourListStickyHeaderOffset(
+                  hasHorizontalScrollbar,
+                ),
+              }}
               toolBarRender={() => [
                 <Button
                   key="new-tour"

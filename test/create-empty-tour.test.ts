@@ -29,3 +29,10 @@ test("starts new tours with an empty structured departure schedule", () => {
 
   assert.deepEqual(created.departureSchedule, []);
 });
+
+test("starts new tours with empty localized departure date text", () => {
+  const created = createEmptyTourRecord();
+
+  assert.equal(created.essentials.departureDateText, "");
+  assert.equal(created.essentials.localizedDepartureDateText, "");
+});

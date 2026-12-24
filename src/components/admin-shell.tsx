@@ -21,6 +21,10 @@ import { bookingSeeds } from "@/data/cms-seed";
 import type { Service } from "@/data/services";
 import type { Testimonial } from "@/data/testimonials";
 import {
+  AdminApiError,
+  readAdminApiResponse,
+} from "@/lib/admin-api-response";
+import {
   applyPersistedHomeModule,
   clearWorkspaceFocus,
   createInitialAdminState,
@@ -30,6 +34,7 @@ import {
   openBooking,
   openPayment,
   mergeLoadedHomeModules,
+  replaceHomeModule,
   selectHomeModule,
   selectWorkspace,
   updateHomeModuleField,
@@ -70,7 +75,7 @@ export function AdminShell({
   initialBookings = bookingSeeds,
   initialTours = [],
 }: AdminShellProps) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const mounted = useSyncExternalStore(
     subscribeToHydration,
     getClientHydrationSnapshot,
@@ -89,6 +94,7 @@ export function AdminShell({
     initialBookings.length > 0 ? initialBookings : bookingSeeds,
   );
   const [tours, setTours] = useState(initialTours);
+  const [hotSalesConflict, setHotSalesConflict] = useState(false);
   const [supplementalDirtyModuleIds, setSupplementalDirtyModuleIds] = useState<
     HomeModuleId[]
   >([]);
@@ -159,7 +165,7 @@ export function AdminShell({
           expectedUpdatedAt: activeModule.updatedAt,
         }),
       });
-      const payload = await readApiResponse<{
+      const payload = await readAdminApiResponse<{
         module: HomeModuleRecord;
         tours?: TourRecord[];
         settings?: SiteSettings;
@@ -173,8 +179,16 @@ export function AdminShell({
         }
         return next;
       });
+      if (activeModule.id === "hotSales") setHotSalesConflict(false);
       message.success("Draft saved to Supabase");
     } catch (error) {
+      if (
+        activeModule.id === "hotSales" &&
+        error instanceof AdminApiError &&
+        error.status === 409
+      ) {
+        setHotSalesConflict(true);
+      }
       message.error(getErrorMessage(error, "Draft could not be saved"));
     } finally {
       setPendingAction(null);
@@ -198,7 +212,7 @@ export function AdminShell({
           expectedUpdatedAt: activeModule.updatedAt,
         }),
       });
-      const payload = await readApiResponse<{
+      const payload = await readAdminApiResponse<{
         module: HomeModuleRecord;
         tours?: TourRecord[];
         settings?: SiteSettings;
@@ -212,12 +226,57 @@ export function AdminShell({
         }
         return next;
       });
+      if (activeModule.id === "hotSales") setHotSalesConflict(false);
       message.success("Module published to the homepage");
     } catch (error) {
+      if (
+        activeModule.id === "hotSales" &&
+        error instanceof AdminApiError &&
+        error.status === 409
+      ) {
+        setHotSalesConflict(true);
+      }
       message.error(getErrorMessage(error, "Module could not be published"));
     } finally {
       setPendingAction(null);
     }
+  }
+
+  function handleLoadLatestHotSalesData() {
+    modal.confirm({
+      title: "Load latest Hot Sales data?",
+      content:
+        "Your unsaved Hot Sales edits will be discarded and replaced with the latest saved data.",
+      okText: "Load latest data",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const response = await fetch("/api/admin/home-modules", {
+            cache: "no-store",
+          });
+          const payload = await readAdminApiResponse<{
+            modules: HomeModuleRecord[];
+            tours: TourRecord[];
+          }>(response);
+          const latestHotSales = payload.modules.find(
+            (module) => module.id === "hotSales",
+          );
+
+          if (!latestHotSales) {
+            throw new Error("Latest Hot Sales data was not returned");
+          }
+
+          setState((current) => replaceHomeModule(current, latestHotSales));
+          setTours(payload.tours);
+          setHotSalesConflict(false);
+          message.success("Latest Hot Sales data loaded");
+        } catch (error) {
+          message.error(
+            getErrorMessage(error, "Latest Hot Sales data could not be loaded"),
+          );
+        }
+      },
+    });
   }
 
   async function saveSupplementalHomeData(moduleId: HomeModuleId) {
@@ -239,7 +298,7 @@ export function AdminShell({
           ),
         }),
       });
-      const payload = await readApiResponse<{
+      const payload = await readAdminApiResponse<{
         categories: DestinationCategory[];
       }>(response);
       setDestinationCategories(payload.categories);
@@ -253,7 +312,7 @@ export function AdminShell({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ services }),
       });
-      const payload = await readApiResponse<{ services: Service[] }>(response);
+      const payload = await readAdminApiResponse<{ services: Service[] }>(response);
       setServices(payload.services);
       handleSupplementalDirtyChange(moduleId, false);
       return;
@@ -265,7 +324,7 @@ export function AdminShell({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ testimonials }),
       });
-      const payload = await readApiResponse<{
+      const payload = await readAdminApiResponse<{
         testimonials: Testimonial[];
       }>(response);
       setTestimonials(payload.testimonials);
@@ -287,7 +346,7 @@ export function AdminShell({
       method: "POST",
       body: formData,
     });
-    const payload = await readApiResponse<{ url: string }>(response);
+    const payload = await readAdminApiResponse<{ url: string }>(response);
     return payload.url;
   }
 
@@ -435,6 +494,8 @@ export function AdminShell({
           payments: initialPayments,
           bookings,
           tours,
+          hotSalesConflict,
+          onLoadLatestHotSalesData: handleLoadLatestHotSalesData,
           onDestinationCategoriesChange: setDestinationCategories,
           onServicesChange: setServices,
           onTestimonialsChange: setTestimonials,
@@ -580,6 +641,8 @@ function renderWorkspace(
     payments: PaymentRecord[];
     bookings: BookingRecord[];
     tours: TourRecord[];
+    hotSalesConflict: boolean;
+    onLoadLatestHotSalesData: () => void;
     onDestinationCategoriesChange: (categories: DestinationCategory[]) => void;
     onServicesChange: (services: Service[]) => void;
     onTestimonialsChange: (testimonials: Testimonial[]) => void;
@@ -604,6 +667,8 @@ function renderWorkspace(
         services={handlers.services}
         testimonials={handlers.testimonials}
         tours={handlers.tours}
+        hotSalesConflict={handlers.hotSalesConflict}
+        onLoadLatestHotSalesData={handlers.onLoadLatestHotSalesData}
         onDestinationCategoriesChange={handlers.onDestinationCategoriesChange}
         onServicesChange={handlers.onServicesChange}
         onTestimonialsChange={handlers.onTestimonialsChange}
@@ -662,16 +727,6 @@ function renderWorkspace(
   }
 
   return null;
-}
-
-async function readApiResponse<T>(response: Response): Promise<T> {
-  const payload = (await response.json()) as T & { error?: string };
-
-  if (!response.ok) {
-    throw new Error(payload.error ?? `Request failed (${response.status})`);
-  }
-
-  return payload;
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {

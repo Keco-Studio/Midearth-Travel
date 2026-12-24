@@ -78,6 +78,9 @@ export type TourFareFields = {
 
 export type TourEssentialFields = {
   departureTime: string;
+  /** Free-form public departure guidance, independent from bookable dates. */
+  departureDateText?: string;
+  localizedDepartureDateText?: string;
   meetingPlace: string;
   localizedMeetingPlace: string;
   hotels: string;

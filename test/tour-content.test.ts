@@ -114,6 +114,8 @@ test("normalizes legacy rows that predate tour detail CMS fields", () => {
   assert.equal(imported.notIncluded, "");
   assert.deepEqual(imported.essentials, {
     departureTime: "",
+    departureDateText: "",
+    localizedDepartureDateText: "",
     meetingPlace: "",
     localizedMeetingPlace: "",
     hotels: "",
@@ -231,6 +233,26 @@ test("maps the structured departure schedule to public tours", () => {
   const mapped = mapTourRecordToPublicTour(record);
 
   assert.deepEqual(mapped.departureSchedule, record.departureSchedule);
+});
+
+test("maps independent localized departure date text into trip essentials", () => {
+  const mapped = mapTourRecordToPublicTour({
+    ...seed,
+    essentials: {
+      ...seed.essentials,
+      departureDateText: "January 2027 – March 2028, departing daily",
+      localizedDepartureDateText: "2027年1月至2028年3月，天天出发",
+    },
+  });
+
+  assert.equal(
+    mapped.essentials?.departureDateText,
+    "January 2027 – March 2028, departing daily",
+  );
+  assert.equal(
+    mapped.essentials?.localizedDepartureDateText,
+    "2027年1月至2028年3月，天天出发",
+  );
 });
 
 test("keeps comma-separated travel record departures as separate booking options", () => {
