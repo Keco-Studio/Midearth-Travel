@@ -55,11 +55,23 @@ test("the top scrollbar sits inside the Tour Library card surface", () => {
 });
 
 test("Tour Library retains its controls while paging through tours", () => {
-  assert.match(workspaceSource, /defaultPageSize:\s*20/);
+  assert.match(workspaceSource, /current:\s*listPagination\.current/);
+  assert.match(workspaceSource, /pageSize:\s*listPagination\.pageSize/);
   assert.match(workspaceSource, /pageSizeOptions:\s*\[10,\s*20,\s*50\]/);
   assert.match(workspaceSource, /showSizeChanger:\s*true/);
   assert.match(workspaceSource, /showTotal:/);
-  assert.match(workspaceSource, /sticky=\{\{\s*offsetHeader:\s*92\s*\}\}/);
+});
+
+test("the sticky table header does not leave a transparent gap when the top scrollbar hides", () => {
+  assert.match(scrollerSource, /onOverflowChange\?\.\(hasOverflow\)/);
+  assert.match(
+    workspaceSource,
+    /<SyncedHorizontalScroller\s+onOverflowChange=\{setHasHorizontalScrollbar\}>/,
+  );
+  assert.match(
+    workspaceSource,
+    /offsetHeader:\s*getTourListStickyHeaderOffset\(\s*hasHorizontalScrollbar,?\s*\)/,
+  );
 });
 
 test("the mirrored scroll control remains visible below the CMS top bar", () => {

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
   destinationCategorySeeds,
   mergeDestinationCategoryRows,
+  toDestinationCategoryRow,
   type DestinationCategoryRow,
 } from "../src/lib/destination-categories.ts";
 import {
@@ -244,12 +245,18 @@ test("provides Chinese Bus Tours browsing headings by default", () => {
   assert.equal(content.regionTitleZh, "按地区浏览目的地");
 });
 
-test("Destination names editor falls back when legacy Bus Tours content is absent", () => {
+test("Destination names editor no longer exposes the obsolete Bus Tours content editor", () => {
   const source = readFileSync(
     new URL("../src/components/destination-category-editor.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(source, /getBusToursContent\(busTours\.busContent\)/);
+  const retiredEditorUrl = new URL(
+    "../src/components/bus-tours-content-editor.tsx",
+    import.meta.url,
+  );
+
+  assert.doesNotMatch(source, /BusToursContentEditor|getBusToursContent|busContent/);
+  assert.equal(existsSync(retiredEditorUrl), false);
 });
 
 test("Destination names editor offers image upload for each category row", () => {
@@ -288,14 +295,18 @@ test("homepage tour cards pass the active language to region badges", () => {
   assert.match(source, /getTourRegionBadge\(tour, destinationCategories, lang\)/);
 });
 
-test("Bus Tours editor omits unused monthly and regional description fields", () => {
-  const source = readFileSync(
-    new URL("../src/components/bus-tours-content-editor.tsx", import.meta.url),
-    "utf8",
-  );
+test("stored Bus Tours content still round-trips through destination persistence", () => {
+  const busTours = mergeDestinationCategoryRows([
+    {
+      id: "bus-tours",
+      title_en: "Bus Tours",
+      title_zh: "巴士旅行团",
+      bus_content: { ...createDefaultBusToursContent(), monthTitleEn: "Stored title" },
+      sort_order: 5,
+      updated_at: "2026-12-24T12:00:00Z",
+    },
+  ]).find((category) => category.id === "bus-tours")!;
 
-  assert.doesNotMatch(source, /Month description \(English\)/);
-  assert.doesNotMatch(source, /月份说明（中文）/);
-  assert.doesNotMatch(source, /Region description \(English\)/);
-  assert.doesNotMatch(source, /地区说明（中文）/);
+  const row = toDestinationCategoryRow(busTours, 4);
+  assert.equal(getBusToursContent(row.bus_content).monthTitleEn, "Stored title");
 });

@@ -11,6 +11,7 @@ import {
 } from "@ant-design/pro-components";
 import {
   App,
+  Alert,
   Button,
   Col,
   Input,
@@ -20,7 +21,12 @@ import {
   Typography,
   Upload,
 } from "antd";
-import { DeleteOutlined, LinkOutlined, UploadOutlined } from "@ant-design/icons";
+import {
+  DeleteOutlined,
+  LinkOutlined,
+  UndoOutlined,
+  UploadOutlined,
+} from "@ant-design/icons";
 import { useCallback, useMemo, useState } from "react";
 import { AssetPreview } from "@/components/asset-preview";
 import { DestinationCategoryEditor } from "@/components/destination-category-editor";
@@ -39,6 +45,7 @@ import { validateInlineImageFile } from "@/lib/inline-image-upload";
 import {
   getFieldSectionHeader,
   getHomeModuleEditorKey,
+  getImageFieldAction,
   getModuleFieldViewModels,
   getSliderFieldSettings,
 } from "@/lib/module-editor";
@@ -67,6 +74,8 @@ type HomeModuleEditorProps = {
   onDestinationCategoriesChange: (categories: DestinationCategory[]) => void;
   onServicesChange: (services: Service[]) => void;
   onTestimonialsChange: (testimonials: Testimonial[]) => void;
+  hotSalesConflict: boolean;
+  onLoadLatestHotSalesData: () => void;
 };
 
 export function HomeModuleEditor({
@@ -81,6 +90,8 @@ export function HomeModuleEditor({
   onDestinationCategoriesChange,
   onServicesChange,
   onTestimonialsChange,
+  hotSalesConflict,
+  onLoadLatestHotSalesData,
 }: HomeModuleEditorProps) {
   const { message } = App.useApp();
   const fields = useMemo(
@@ -121,6 +132,20 @@ export function HomeModuleEditor({
 
   return (
     <>
+      {module.id === "hotSales" && hotSalesConflict ? (
+        <Alert
+          action={
+            <Button onClick={onLoadLatestHotSalesData} size="small" type="primary">
+              Load latest data
+            </Button>
+          }
+          description="Another editor changed Hot Sales. Your unsaved edits are still shown and have not been overwritten."
+          message="Hot Sales has newer data"
+          showIcon
+          style={{ marginBottom: 16 }}
+          type="warning"
+        />
+      ) : null}
       <ProForm
       key={getHomeModuleEditorKey(module)}
       layout="vertical"
@@ -143,6 +168,7 @@ export function HomeModuleEditor({
               definition={field.definition}
               errors={field.errors}
               key={field.definition.key}
+              moduleId={module.id}
               name={field.definition.key}
               onUploadError={(error) => message.error(error)}
               onImageUpload={onImageUpload}
@@ -182,7 +208,6 @@ export function HomeModuleEditor({
           onImageUpload={(categoryId, file) =>
             onImageUpload(`destination-${categoryId}`, file)
           }
-          tours={tours}
         />
       ) : null}
       {module.id === "exploreByMonth" ? (
@@ -225,6 +250,7 @@ function isExploreByMonthDataField(key: string): boolean {
 
 type FieldControlProps = {
   definition: FieldDefinition;
+  moduleId: HomeModuleRecord["id"];
   name: string;
   value: ContentValue | "";
   errors: string[];
@@ -261,6 +287,7 @@ function getFieldColProps(definition: FieldDefinition): { xs: number; lg: number
 
 function FieldControl({
   definition,
+  moduleId,
   name,
   value,
   errors,
@@ -357,6 +384,7 @@ function FieldControl({
       <Col {...colProps}>
         <ProFormItem name={name} label={label} rules={rules} tooltip={tooltip}>
           <InlineImageUpload
+            action={getImageFieldAction(moduleId, definition)}
             alt={definition.label}
             fallbackValue={previewUrl}
             maxLength={definition.maxLength}
@@ -458,6 +486,7 @@ function FontSizeSliderControl({
 }
 
 type InlineImageUploadProps = {
+  action: ReturnType<typeof getImageFieldAction>;
   value?: string;
   onChange?: (value: string) => void;
   alt: string;
@@ -469,6 +498,7 @@ type InlineImageUploadProps = {
 };
 
 function InlineImageUpload({
+  action,
   value,
   onChange,
   alt,
@@ -509,6 +539,9 @@ function InlineImageUpload({
         onChange={(event) => onChange?.(event.target.value)}
       />
       <AssetPreview alt={alt} url={currentValue} variant={variant} />
+      <Typography.Text type="secondary">
+        Uploading stages the image. Save Draft, then Publish to apply it to the public site.
+      </Typography.Text>
       <Space className="cms-inline-image-actions" wrap>
         <Upload
           accept="image/*"
@@ -524,11 +557,11 @@ function InlineImageUpload({
           </Button>
         </Upload>
         <Button
-          disabled={!currentValue || uploading}
-          icon={<DeleteOutlined />}
-          onClick={() => onChange?.("")}
+          disabled={currentValue === action.value || uploading}
+          icon={action.kind === "reset" ? <UndoOutlined /> : <DeleteOutlined />}
+          onClick={() => onChange?.(action.value)}
         >
-          Remove Image
+          {action.kind === "reset" ? "Reset Default" : "Remove Image"}
         </Button>
       </Space>
     </Space>

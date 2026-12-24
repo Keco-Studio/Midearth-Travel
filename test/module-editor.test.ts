@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { homeModuleSeeds } from "../src/data/cms-seed.ts";
 import {
   getFieldSectionHeader,
   getFieldValue,
   getHomeModuleEditorKey,
+  getImageFieldAction,
   getModuleFieldViewModels,
   validateModuleData,
 } from "../src/lib/module-editor.ts";
@@ -148,5 +150,41 @@ test("provides bounded slider settings with a durable reset value", () => {
       defaultValue: 64,
       value: 72,
     },
+  );
+});
+
+test("resets default homepage images but removes optional images", () => {
+  const navbar = homeModuleSeeds.find((module) => module.id === "navbar")!;
+  const hero = homeModuleSeeds.find((module) => module.id === "hero")!;
+  const about = homeModuleSeeds.find((module) => module.id === "aboutSection")!;
+  const booking = homeModuleSeeds.find((module) => module.id === "bookingPage")!;
+
+  assert.deepEqual(
+    getImageFieldAction(
+      "navbar",
+      navbar.fields.find((field) => field.key === "logoImage")!,
+    ),
+    { kind: "reset", value: "/logo.png" },
+  );
+  assert.deepEqual(
+    getImageFieldAction(
+      "hero",
+      hero.fields.find((field) => field.key === "card4IconImage")!,
+    ),
+    { kind: "reset", value: "/icons/ship.svg" },
+  );
+  assert.deepEqual(
+    getImageFieldAction(
+      "aboutSection",
+      about.fields.find((field) => field.key === "wechatQrImage")!,
+    ),
+    { kind: "remove", value: "" },
+  );
+  assert.deepEqual(
+    getImageFieldAction(
+      "bookingPage",
+      booking.fields.find((field) => field.key === "backgroundImage")!,
+    ),
+    { kind: "reset", value: "" },
   );
 });

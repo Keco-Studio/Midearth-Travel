@@ -120,7 +120,7 @@ export function splitDayTitleAndBody(afterColon: string): {
     const firstLine = trimmed.slice(0, newlineIndex).trim();
     const rest = trimmed.slice(newlineIndex + 1).trim();
 
-    if (firstLine && isCompactDayTitle(firstLine)) {
+    if (firstLine && firstLine.length <= 120) {
       return { title: firstLine, description: rest };
     }
   }
