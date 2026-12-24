@@ -35,7 +35,12 @@ import {
   getTourIntroDescriptionHtml,
   getTourIntroDescription,
 } from "@/lib/tour-content-audit";
-import { getLocalizedStaticText, getLocalizedTourList, getLocalizedTourValue } from "@/lib/localized-content";
+import {
+  getLocalizedDepartureDateText,
+  getLocalizedStaticText,
+  getLocalizedTourList,
+  getLocalizedTourValue,
+} from "@/lib/localized-content";
 import { splitTourPolicyContent } from "@/lib/tour-policy-content";
 import { splitTourDescriptionContent } from "@/lib/tour-description-content";
 import type { ResolvedHotSalePromotion } from "@/lib/hot-sales";
@@ -90,7 +95,11 @@ export function TourDetail({
     tour.departures ?? [],
   );
   const departuresLine = departures.length > 0 ? departures.join(" · ") : undefined;
-  const departuresComma = departures.length > 0 ? departures.join(", ") : undefined;
+  const departureDateText = getLocalizedDepartureDateText(
+    lang,
+    tour.essentials?.departureDateText,
+    tour.essentials?.localizedDepartureDateText,
+  );
   const tags = getLocalizedTourList(lang, tour.localizedHighlights, tour.tags);
   const gallery = tour.gallery?.length ? tour.gallery : [tour.image];
   const included = getLocalizedTourList(
@@ -338,8 +347,8 @@ export function TourDetail({
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                           {duration}
                         </p>
-                        <p className="mt-1 text-sm">
-                          {departuresComma ?? getLocalizedStaticText(lang, "contactForDates")}
+                        <p className="mt-1 whitespace-pre-line break-words text-sm">
+                          {departureDateText}
                         </p>
                       </div>
                     </div>

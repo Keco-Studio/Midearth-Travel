@@ -71,6 +71,8 @@ export function createEmptyTourRecord(
 function emptyEssentials(): TourEssentialFields {
   return {
     departureTime: "",
+    departureDateText: "",
+    localizedDepartureDateText: "",
     meetingPlace: "",
     localizedMeetingPlace: "",
     hotels: "",

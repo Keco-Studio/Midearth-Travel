@@ -96,3 +96,31 @@ test("uses populated Chinese tour values and lists, otherwise English", () => {
     ["Montreal", "Ottawa"],
   );
 });
+
+test("uses only the current language departure text and otherwise its contact prompt", async () => {
+  const localizedContent = await import("../src/lib/localized-content.ts") as Record<
+    string,
+    unknown
+  >;
+  const resolveDepartureText = localizedContent.getLocalizedDepartureDateText;
+
+  assert.equal(typeof resolveDepartureText, "function");
+  if (typeof resolveDepartureText !== "function") return;
+
+  const resolve = resolveDepartureText as (
+    lang: "en" | "zh",
+    departureDateText?: string,
+    localizedDepartureDateText?: string,
+  ) => string;
+
+  assert.equal(
+    resolve("en", "January 2027 – March 2028, departing daily", "中文团期"),
+    "January 2027 – March 2028, departing daily",
+  );
+  assert.equal(
+    resolve("zh", "English dates", "2027年1月至2028年3月，天天出发"),
+    "2027年1月至2028年3月，天天出发",
+  );
+  assert.equal(resolve("en", "", "中文团期"), "Contact for dates");
+  assert.equal(resolve("zh", "English dates", ""), "联系我们了解日期");
+});

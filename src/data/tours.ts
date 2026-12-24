@@ -57,6 +57,8 @@ export type Tour = {
   localizedItinerary?: TourDay[];
   essentials?: {
     departureTime?: string;
+    departureDateText?: string;
+    localizedDepartureDateText?: string;
     meetingPlace?: string;
     localizedMeetingPlace?: string;
     hotels?: string;
