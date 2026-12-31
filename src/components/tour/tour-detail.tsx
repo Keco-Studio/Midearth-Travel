@@ -271,13 +271,18 @@ export function TourDetail({
                               </span>{" "}
                               {day.title}
                             </h3>
-                            {day.description && (
+                            {day.descriptionHtml ? (
+                              <div
+                                className={styles.dayDescription}
+                                dangerouslySetInnerHTML={{ __html: day.descriptionHtml }}
+                              />
+                            ) : day.description ? (
                               <div className={styles.dayDescription}>
                                 {splitTourDescriptionContent(day.description).map((line, lineIndex) => (
                                   <p key={`${lineIndex}-${line}`}>{line}</p>
                                 ))}
                               </div>
-                            )}
+                            ) : null}
                           </div>
                         </div>
                       </li>

@@ -104,6 +104,68 @@ test("parseItineraryFromRichText extracts Chinese day-by-day content", () => {
   ]);
 });
 
+test("parseItineraryFromRichText keeps bold itinerary labels and values on the same line", () => {
+  const itinerary = parseItineraryFromRichText(
+    "<h3>第二天：乌鲁木齐 - S21沙漠公路 - 阿勒泰</h3>" +
+      "<p><strong>车程：</strong>约550公里 / 7小时</p>" +
+      "<p><strong>餐食：</strong>早餐、午餐（晚餐自理）</p>" +
+      "<p><strong>住宿：</strong>阿勒泰锦江国际酒店或同级</p>",
+  );
+
+  assert.deepEqual(itinerary, [
+    {
+      day: 2,
+      title: "乌鲁木齐 - S21沙漠公路 - 阿勒泰",
+      description:
+        "车程：约550公里 / 7小时\n餐食：早餐、午餐（晚餐自理）\n住宿：阿勒泰锦江国际酒店或同级",
+      descriptionHtml:
+        "<p><strong>车程：</strong>约550公里 / 7小时</p>" +
+        "<p><strong>餐食：</strong>早餐、午餐（晚餐自理）</p>" +
+        "<p><strong>住宿：</strong>阿勒泰锦江国际酒店或同级</p>",
+    },
+  ]);
+});
+
+test("parseItineraryFromRichText does not break English narrative after inline bold text", () => {
+  const itinerary = parseItineraryFromRichText(
+    "<p><strong>Day 1: Ottawa</strong>Depart after <strong>breakfast</strong> and visit the city.</p>" +
+      "<p><strong>Meals:</strong> Breakfast and lunch</p>" +
+      "<p><strong>Hotel:</strong> City hotel or similar</p>",
+  );
+
+  assert.deepEqual(itinerary, [
+    {
+      day: 1,
+      title: "Ottawa",
+      description:
+        "Depart after breakfast and visit the city.\nMeals: Breakfast and lunch\nHotel: City hotel or similar",
+      descriptionHtml:
+        "<p>Depart after <strong>breakfast</strong> and visit the city.</p>" +
+        "<p><strong>Meals:</strong> Breakfast and lunch</p>" +
+        "<p><strong>Hotel:</strong> City hotel or similar</p>",
+    },
+  ]);
+});
+
+test("parseItineraryFromRichText preserves manual line breaks after bold labels", () => {
+  const itinerary = parseItineraryFromRichText(
+    "<h3>第一天：抵达乌鲁木齐</h3>" +
+      "<p><strong>餐食：</strong><br>不含餐</p>" +
+      "<p><strong>住宿：</strong>乌鲁木齐中建福朋喜来登酒店<br>或同级</p>",
+  );
+
+  assert.deepEqual(itinerary, [
+    {
+      day: 1,
+      title: "抵达乌鲁木齐",
+      description: "餐食：\n不含餐\n住宿：乌鲁木齐中建福朋喜来登酒店\n或同级",
+      descriptionHtml:
+        "<p><strong>餐食：</strong><br />不含餐</p>" +
+        "<p><strong>住宿：</strong>乌鲁木齐中建福朋喜来登酒店<br />或同级</p>",
+    },
+  ]);
+});
+
 test("parseItineraryFromRichText accepts Chinese numeral day headings", () => {
   const itinerary = parseItineraryFromRichText(
     "<p><strong>第一天：加拿大 - 上海</strong></p><p>搭乘国际航班前往上海。</p><p><strong>第十天：上海 - 加拿大</strong></p><p>搭乘国际航班返回加拿大。</p><p><strong>第二十一天：返程</strong></p><p>结束行程。</p>",

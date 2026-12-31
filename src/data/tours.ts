@@ -9,6 +9,7 @@ export type TourDay = {
   /** Optional weekday/schedule note from source text, e.g. "Monday or Wednesday". */
   note?: string;
   description?: string;
+  descriptionHtml?: string;
 };
 
 export type TourFare = {

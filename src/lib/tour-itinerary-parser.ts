@@ -1,5 +1,5 @@
 import type { TourDay } from "../data/tours.ts";
-import { richTextToPlainText } from "./rich-text-content.ts";
+import { normalizeRichText, richTextToPlainText, sliceRichText } from "./rich-text-content.ts";
 
 const DAY_HEADING_SEPARATOR_SOURCE = "[：:｜|、.．–—-]";
 const CHINESE_DAY_NUMBER_SOURCE = "(?:\\d+|[零〇一二两三四五六七八九十]+)";
@@ -49,19 +49,26 @@ export function hasDayByDayHeading(text: string): boolean {
 }
 
 export function parseItineraryFromRichText(description: string): TourDay[] {
-  // CMS day headings are normally bold. Preserve the boundary after the heading
-  // so the route title and narrative can be separated after stripping markup.
-  const plain = richTextToPlainText(
-    description.replace(/<\/strong>\s*/gi, "</strong><br />"),
+  const hasSourceMarkup = /<\/?[a-z][^>]*>/i.test(description);
+  const markup = normalizeRichText(description).replace(
+    /<strong\b[^>]*>([\s\S]*?)<\/strong>/gi,
+    (heading, content: string) => {
+      const dayHeading = DAY_HEADING_PATTERN.exec(richTextToPlainText(content));
+      return dayHeading?.index === 0 ? `${heading}<br />` : heading;
+    },
   );
+  const plain = richTextToPlainText(markup);
   if (!plain || !hasDayByDayHeading(plain)) {
     return [];
   }
 
   const segments = plain.split(DAY_HEADING_SPLIT_PATTERN).filter(Boolean);
   const days: TourDay[] = [];
+  let segmentOffset = 0;
 
   for (const segment of segments) {
+    const segmentStart = segmentOffset;
+    segmentOffset += segment.length;
     const trimmedSegment = segment.trim();
     const englishMatch = ENGLISH_DAY_SEGMENT_PATTERN.exec(trimmedSegment);
     const chineseMatch = CHINESE_DAY_SEGMENT_PATTERN.exec(trimmedSegment);
@@ -80,6 +87,14 @@ export function parseItineraryFromRichText(description: string): TourDay[] {
       title: title || `Day ${day}`,
       description: body || undefined,
     };
+    if (body) {
+      const bodyStart = segmentStart + segment.lastIndexOf(body);
+      const descriptionHtml = sliceRichText(markup, bodyStart, bodyStart + body.length);
+      const hasAuthoredSpacing = hasSourceMarkup && /<br\b|<p>\s*<\/p>/i.test(descriptionHtml);
+      if (hasAuthoredSpacing || /<(?:strong|em|u|a|ul|ol|h2|h3)\b/i.test(descriptionHtml)) {
+        dayEntry.descriptionHtml = descriptionHtml;
+      }
+    }
     if (note) dayEntry.note = note;
     days.push(dayEntry);
   }
