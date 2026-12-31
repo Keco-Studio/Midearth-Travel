@@ -57,6 +57,67 @@ export function richTextToPlainText(value: string): string {
     .trim();
 }
 
+export function sliceRichText(value: string, start: number, end: number): string {
+  if (start >= end) return "";
+
+  const markup = normalizeRichText(value);
+  const rawText = sanitizeHtml(
+    markup.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(h2|h3|p|li)>/gi, "\n"),
+    { allowedTags: [], allowedAttributes: {} },
+  );
+  const collapsedText = rawText.replace(/\n{3,}/g, "\n\n");
+  let plainOffset = -(collapsedText.length - collapsedText.trimStart().length);
+  let consecutiveBreaks = 0;
+  let rawStart = rawText.length;
+  let rawEnd = rawText.length;
+
+  for (let rawOffset = 0; rawOffset < rawText.length; rawOffset += 1) {
+    consecutiveBreaks = rawText[rawOffset] === "\n" ? consecutiveBreaks + 1 : 0;
+    if (consecutiveBreaks > 2) continue;
+    if (plainOffset === start) rawStart = rawOffset;
+    if (plainOffset === end) {
+      rawEnd = rawOffset;
+      break;
+    }
+    plainOffset += 1;
+  }
+
+  if (rawStart >= rawEnd) return "";
+
+  const frames: { included: boolean }[] = [];
+  let closedFrame: { included: boolean } | undefined;
+  let textOffset = 0;
+
+  function includeFrames() {
+    for (const frame of frames) frame.included = true;
+  }
+
+  return sanitizeHtml(markup, {
+    ...sanitizeOptions,
+    onOpenTag: (name) => {
+      const structural = ["br", "p", "h2", "h3", "ul", "ol", "li"].includes(name);
+      const included = structural && textOffset >= rawStart && textOffset < rawEnd;
+      frames.push({ included });
+      if (included) includeFrames();
+      if (name === "br") textOffset += 1;
+    },
+    onCloseTag: (name) => {
+      closedFrame = frames.pop();
+      if (["h2", "h3", "p", "li"].includes(name)) textOffset += 1;
+    },
+    textFilter: (text) => {
+      const selected = text.slice(
+        Math.max(0, rawStart - textOffset),
+        Math.max(0, rawEnd - textOffset),
+      );
+      textOffset += text.length;
+      if (selected) includeFrames();
+      return selected;
+    },
+    exclusiveFilter: () => !closedFrame?.included,
+  });
+}
+
 function looksLikeMarkup(value: string): boolean {
   return /<\/?[a-z][^>]*>/i.test(value);
 }

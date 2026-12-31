@@ -4,6 +4,7 @@ import {
   isSafeRichTextHref,
   normalizeRichText,
   richTextToPlainText,
+  sliceRichText,
 } from "../src/lib/rich-text-content.ts";
 
 test("converts legacy multiline text into paragraphs and line breaks", () => {
@@ -54,4 +55,15 @@ test("normalizes visually empty content and provides plain-text fallback content
     richTextToPlainText("<h2>Day 1</h2><p>Visit<br>Ottawa</p>"),
     "Day 1\nVisit\nOttawa",
   );
+});
+
+test("slices a rich text range without losing its enclosing inline formatting", () => {
+  const markup = "<p><strong>Heading Body</strong> After</p>";
+  const start = richTextToPlainText(markup).indexOf("Body");
+  assert.equal(sliceRichText(markup, start, start + 4), "<p><strong>Body</strong></p>");
+});
+
+test("returns no markup for an empty or out-of-bounds rich text slice", () => {
+  assert.equal(sliceRichText("<p><strong>Hotel</strong></p>", 2, 2), "");
+  assert.equal(sliceRichText("<p><strong>Hotel</strong></p>", 100, 105), "");
 });
